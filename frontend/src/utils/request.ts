@@ -16,19 +16,11 @@ const axiosInstance = axios.create({
   },
 });
 
-function isAuthFreeUrl(url: string) {
-  return url.includes("/api/user/login") || url.includes("/api/user/register");
-}
-
 axiosInstance.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem(STORAGE_KEYS.TOKEN);
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
-    } else if (!isAuthFreeUrl(config.url || "")) {
-      if (window.location.pathname !== "/login") {
-        window.location.href = "/login";
-      }
     }
     return config;
   },
@@ -38,20 +30,14 @@ axiosInstance.interceptors.request.use(
 axiosInstance.interceptors.response.use(
   (response: AxiosResponse) => response.data,
   (error) => {
-    const status = error?.response?.status;
+    if (axios.isCancel(error) || error?.code === "ERR_CANCELED") {
+      return Promise.reject(error);
+    }
     const msg =
       error?.response?.data?.message ||
       error?.response?.statusText ||
       error?.message ||
       "网络请求失败";
-    if (status === 401) {
-      localStorage.removeItem(STORAGE_KEYS.TOKEN);
-      if (window.location.pathname !== "/login") {
-        errorMessage("登录已过期，请重新登录");
-        window.location.href = "/login";
-      }
-      return Promise.reject(new Error("登录已过期，请重新登录"));
-    }
     errorMessage(msg);
     return Promise.reject(new Error(msg));
   }

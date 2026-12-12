@@ -54,6 +54,8 @@ const getTeleChannels = (): Channel[] => {
   return [];
 };
 
+const jwtSecret = process.env.JWT_SECRET || "uV7Y$k92#LkF^q1b!";
+
 export const config: Config = {
   app: {
     port: parseInt(process.env.PORT || "8009"),
@@ -64,10 +66,10 @@ export const config: Config = {
     path: "./data/database.sqlite",
   },
   jwt: {
-    secret: process.env.JWT_SECRET || "your-secret-key",
-    expiresIn: "6h",
+    secret: jwtSecret,
+    expiresIn: process.env.JWT_EXPIRES_IN || "30d",
   },
-  jwtSecret: process.env.JWT_SECRET || "uV7Y$k92#LkF^q1b!",
+  jwtSecret,
 
   telegram: {
     baseUrl: process.env.TELEGRAM_BASE_URL || "https://t.me/s",

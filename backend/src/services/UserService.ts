@@ -51,7 +51,7 @@ export class UserService {
     }
 
     const token = jwt.sign({ userId: user.userId, role: user.role }, config.jwtSecret, {
-      expiresIn: "6h",
+      expiresIn: config.jwt.expiresIn as jwt.SignOptions["expiresIn"],
     });
 
     return {

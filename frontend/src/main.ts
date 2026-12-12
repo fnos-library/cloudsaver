@@ -43,3 +43,11 @@ const setRootFontSize = () => {
 setRootFontSize();
 // 监听窗口变化
 window.addEventListener("resize", setRootFontSize);
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js").catch(() => {
+      // ignore SW registration failure on non-HTTPS origins
+    });
+  });
+}

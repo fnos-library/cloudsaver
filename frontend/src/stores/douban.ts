@@ -1,12 +1,25 @@
 import { defineStore } from "pinia";
-import { doubanApi } from "@/api/douban";
+import { doubanApi, type DiscoverItem } from "@/api/douban";
 import { HotListItem } from "@/types/douban";
 import { ElMessage } from "element-plus";
+
+const HOME_ROWS_TTL_MS = 5 * 60 * 1000;
+
+export interface CachedHomeRow {
+  key: string;
+  title: string;
+  channel: string;
+  country?: string;
+  sort?: "U" | "S" | "R" | "T";
+  items: DiscoverItem[];
+}
 
 interface StoreType {
   hotList: HotListItem[];
   loading: boolean;
   currentParams: CurrentParams;
+  homeRows: CachedHomeRow[];
+  homeRowsLoadedAt: number;
 }
 
 interface CurrentParams {
@@ -22,9 +35,20 @@ export const useDoubanStore = defineStore("douban", {
       type: "movie",
       tag: "热门",
     },
+    homeRows: [],
+    homeRowsLoadedAt: 0,
   }),
 
   actions: {
+    isHomeRowsFresh(): boolean {
+      return (
+        this.homeRows.length > 0 && Date.now() - this.homeRowsLoadedAt < HOME_ROWS_TTL_MS
+      );
+    },
+    setHomeRows(rows: CachedHomeRow[]) {
+      this.homeRows = rows;
+      this.homeRowsLoadedAt = Date.now();
+    },
     async getHotList() {
       this.loading = true;
       try {
@@ -38,11 +62,10 @@ export const useDoubanStore = defineStore("douban", {
         if (result && result.length > 0) {
           this.hotList = result;
         } else {
-          console.log("获取热门列表失败");
           ElMessage.warning("获取热门列表失败");
         }
-      } catch (error) {
-        ElMessage.error(error || "获取热门列表失败");
+      } catch (error: any) {
+        ElMessage.error(error?.message || "获取热门列表失败");
       } finally {
         this.loading = false;
       }

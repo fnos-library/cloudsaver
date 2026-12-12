@@ -12,11 +12,13 @@ export class ResourceController extends BaseController {
 
   async search(req: Request, res: Response): Promise<void> {
     await this.handleRequest(req, res, async () => {
-      const { keyword, channelId = "", lastMessageId = "" } = req.query;
+      const { keyword, channelId = "", lastMessageId = "", refresh } = req.query;
+      const forceRefresh = refresh === "1" || refresh === "true";
       return await this.searcher.searchAll(
         keyword as string,
         channelId as string,
-        lastMessageId as string
+        lastMessageId as string,
+        forceRefresh
       );
     });
   }

@@ -34,12 +34,13 @@
 
 <script setup lang="ts">
 import { ref, reactive } from "vue";
-import { useRouter } from "vue-router";
+import { useRouter, useRoute } from "vue-router";
 import { ElMessage } from "element-plus";
 import { userApi } from "@/api/user";
 import { STORAGE_KEYS } from "@/constants/storage";
 
 const router = useRouter();
+const route = useRoute();
 const isRegister = ref(false);
 const loading = ref(false);
 const form = reactive({
@@ -67,7 +68,12 @@ const handleSubmit = async () => {
       const token = res?.data?.token || res?.token;
       if (token) {
         localStorage.setItem(STORAGE_KEYS.TOKEN, token);
-        router.push("/douban");
+        const rawRedirect = typeof route.query.redirect === "string" ? route.query.redirect : "";
+        const target =
+          rawRedirect && rawRedirect.startsWith("/") && !rawRedirect.startsWith("//")
+            ? rawRedirect
+            : "/douban";
+        router.replace(target);
       } else {
         ElMessage.error(res?.message || "登录失败");
       }

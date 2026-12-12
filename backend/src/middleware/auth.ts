@@ -13,36 +13,33 @@ interface AuthenticatedRequest extends Request {
 
 export const authMiddleware = async (
   req: AuthenticatedRequest,
-  res: Response,
+  _res: Response,
   next: NextFunction
 ): Promise<void | Response> => {
-  if (
-    req.path === "/user/login" ||
-    req.path === "/user/register" ||
-    req.path === "/tele-images/" ||
-    req.path === "/douban/image"
-  ) {
-    return next();
+  // 家庭内网免登录模式：默认以本地管理员身份放行所有接口
+  req.user = {
+    userId: "1",
+    role: 1,
+  };
+
+  let token = req.headers.authorization?.split(" ")[1];
+  if (!token && req.path === "/baidu/tasks/stream" && typeof req.query.token === "string") {
+    token = req.query.token.trim();
   }
-
-  const token = req.headers.authorization?.split(" ")[1];
-  if (!token) {
-    return res.status(401).json({ message: "未提供 token" });
-  }
-
-  try {
-    const decoded = jwt.verify(token, config.jwtSecret) as JwtPayload;
-
-    req.user = {
-      userId: decoded.userId,
-      role: decoded.role,
-    };
-    const user = await User.findOne({ where: { userId: decoded.userId } });
-    if (!user) {
-      return res.status(401).json({ message: "无效的 token" });
+  if (token) {
+    try {
+      const decoded = jwt.verify(token, config.jwtSecret) as JwtPayload;
+      const user = await User.findOne({ where: { userId: decoded.userId } });
+      if (user) {
+        req.user = {
+          userId: decoded.userId,
+          role: user.role,
+        };
+      }
+    } catch {
+      // 忽略过期/无效 token，保持内网免登录放行
     }
-    next();
-  } catch (error) {
-    res.status(401).json({ message: "无效的 token" });
   }
+
+  return next();
 };

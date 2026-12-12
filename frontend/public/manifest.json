@@ -1,0 +1,19 @@
+{
+  "name": "HomeFlix 家庭影院",
+  "short_name": "HomeFlix",
+  "description": "家庭 NAS 影视发现、百度网盘直下与 Jellyfin 媒体中心",
+  "theme_color": "#141414",
+  "background_color": "#141414",
+  "display": "standalone",
+  "orientation": "any",
+  "scope": "/",
+  "start_url": "/",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

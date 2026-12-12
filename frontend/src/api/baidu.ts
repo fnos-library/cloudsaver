@@ -6,6 +6,12 @@ export interface BaiduLibrary {
   dir: string;
 }
 
+export interface BaiduDiskInfo {
+  freeGB: number;
+  totalGB: number;
+  usedPercent: number;
+}
+
 export interface BaiduStatus {
   cookieConfigured: boolean;
   cookieValid: boolean;
@@ -15,6 +21,7 @@ export interface BaiduStatus {
   baiduSaveDir: string;
   libraries: BaiduLibrary[];
   activeDownloads: number;
+  disk?: BaiduDiskInfo;
 }
 
 export interface BaiduShareFile {
@@ -26,16 +33,50 @@ export interface BaiduShareFile {
   isdir: boolean;
 }
 
+export interface BaiduShareInfoResult {
+  meta: any;
+  list: BaiduShareFile[];
+  dir?: string;
+  hasMore?: boolean;
+}
+
+export interface BaiduVerifyBatchItem {
+  url: string;
+  pwd?: string;
+}
+
+export interface BaiduVerifyBatchResult {
+  url: string;
+  valid: boolean;
+  fileCount?: number;
+  totalSize?: number;
+  totalSizeText?: string;
+  error?: string;
+}
+
+export interface BaiduPreferences {
+  autoCleanBaiduRemote: boolean;
+  notifyWebhookUrl: string;
+  notifyBarkUrl: string;
+  notifyLarkWebhookUrl?: string;
+  maxDownloadRate?: string;
+  nightWindowEnabled?: boolean;
+  nightWindowStart?: string;
+  nightWindowEnd?: string;
+}
+
 export interface BaiduDownloadTask {
   id: string;
   title: string;
+  canonicalName?: string;
   shareUrl: string;
   pwd: string;
+  fsIds?: string[];
   remotePaths: string[];
   library: "movies" | "concerts";
   saveToDir: string;
   download: boolean;
-  status: "transferring" | "downloading" | "completed" | "failed" | "cancelled";
+  status: "queued" | "transferring" | "downloading" | "completed" | "failed" | "cancelled";
   progress: number;
   speed: string;
   downloaded: string;
@@ -51,17 +92,26 @@ export const baiduApi = {
     const res = await request.get<BaiduStatus>("/api/baidu/status");
     return res.data;
   },
-  async getShareInfo(url: string, pwd?: string, dir?: string) {
-    const res = await request.get<{ meta: any; list: BaiduShareFile[] }>("/api/baidu/share-info", {
-      params: { url, pwd, dir },
+  async getShareInfo(url: string, pwd?: string, dir?: string, page?: number) {
+    const res = await request.get<BaiduShareInfoResult>("/api/baidu/share-info", {
+      params: { url, pwd, dir, page },
       timeout: 30000,
     });
     return res.data;
+  },
+  async verifyBatch(items: BaiduVerifyBatchItem[]) {
+    const res = await request.post<BaiduVerifyBatchResult[]>(
+      "/api/baidu/verify-batch",
+      { items },
+      { timeout: 45000 }
+    );
+    return res.data || [];
   },
   async startDownload(payload: {
     url: string;
     pwd?: string;
     title?: string;
+    canonicalName?: string;
     fsIds?: string[];
     library?: "movies" | "concerts";
     download?: boolean;
@@ -75,6 +125,14 @@ export const baiduApi = {
     const res = await request.get<BaiduDownloadTask[]>("/api/baidu/tasks");
     return res.data || [];
   },
+  async retryTask(id: string) {
+    const res = await request.post<BaiduDownloadTask>(
+      `/api/baidu/tasks/${encodeURIComponent(id)}/retry`,
+      {},
+      { timeout: 30000 }
+    );
+    return res.data;
+  },
   async deleteTask(id: string) {
     return await request.delete(`/api/baidu/tasks/${encodeURIComponent(id)}`);
   },
@@ -84,6 +142,14 @@ export const baiduApi = {
       { cookie },
       { timeout: 30000 }
     );
+    return res.data;
+  },
+  async getPreferences() {
+    const res = await request.get<BaiduPreferences>("/api/baidu/preferences");
+    return res.data;
+  },
+  async savePreferences(prefs: Partial<BaiduPreferences>) {
+    const res = await request.post<BaiduPreferences>("/api/baidu/preferences", prefs);
     return res.data;
   },
 };

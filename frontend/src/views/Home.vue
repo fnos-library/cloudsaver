@@ -3,7 +3,7 @@
     <!-- Netflix Sticky Top Navigation Bar -->
     <header class="nf-nav" :class="{ scrolled: isScrolled }">
       <div class="nf-nav-left">
-        <button class="nf-wordmark" @click="go('/douban')">CLOUDSAVER</button>
+        <button class="nf-wordmark" @click="go('/douban')">HOMEFLIX</button>
 
         <nav class="nf-links">
           <button
@@ -51,6 +51,20 @@
           </button>
           <button
             class="nf-link"
+            :class="{ active: route.path === '/watchlist' }"
+            @click="go('/watchlist')"
+          >
+            想看订阅
+          </button>
+          <button
+            class="nf-link"
+            :class="{ active: route.path === '/library' }"
+            @click="go('/library')"
+          >
+            片库管理
+          </button>
+          <button
+            class="nf-link"
             :class="{ active: route.path === '/setting' }"
             @click="go('/setting')"
           >
@@ -73,7 +87,9 @@
             placeholder="片名、剧集、演唱会..."
             @focus="searchFocused = true"
             @blur="searchFocused = false"
+            @keydown.esc="searchInputRef?.blur()"
           />
+          <kbd v-if="!searchFocused && !keyword" class="nf-search-kbd" title="按 / 或 Ctrl+K 快速搜索">/</kbd>
           <button v-if="keyword" type="button" class="nf-search-clear" @click="keyword = ''">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M18 6L6 18M6 6l12 12" stroke-linecap="round" />
@@ -106,15 +122,6 @@
           <span class="dot" :class="baiduOk ? 'ok' : 'warn'"></span>
           <span class="label">百度网盘</span>
         </button>
-
-        <!-- Logout -->
-        <button class="nf-icon-btn" title="退出登录" @click="handleLogout">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" stroke-linecap="round" />
-            <polyline points="16 17 21 12 16 7" stroke-linecap="round" stroke-linejoin="round" />
-            <line x1="21" y1="12" x2="9" y2="12" stroke-linecap="round" />
-          </svg>
-        </button>
       </div>
     </header>
 
@@ -122,6 +129,103 @@
     <main class="nf-stage" :class="{ 'has-top-pad': route.path !== '/douban' }">
       <router-view />
     </main>
+
+    <!-- Mobile Fixed Bottom Tab Bar (< 820px) -->
+    <nav class="nf-mobile-tabs" aria-label="移动端导航">
+      <button
+        type="button"
+        class="m-tab"
+        :class="{ active: route.path === '/douban' && !route.query.channel }"
+        @click="goChannel('')"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M3 10.5L12 3l9 7.5" stroke-linecap="round" stroke-linejoin="round" />
+          <path d="M5 9.5V20h14V9.5" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <span>首页</span>
+      </button>
+
+      <button
+        type="button"
+        class="m-tab"
+        :class="{ active: route.path === '/douban' && route.query.channel === '电影' }"
+        @click="goChannel('电影')"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="2" y="4" width="20" height="16" rx="2" />
+          <path d="M7 4v16M17 4v16M2 9h5M2 15h5M17 9h5M17 15h5" />
+        </svg>
+        <span>电影</span>
+      </button>
+
+      <button
+        type="button"
+        class="m-tab"
+        :class="{ active: route.path === '/douban' && route.query.channel === '电视剧' }"
+        @click="goChannel('电视剧')"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="2" y="7" width="20" height="13" rx="2" />
+          <path d="M8 3l4 4 4-4" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <span>电视剧</span>
+      </button>
+
+      <button
+        type="button"
+        class="m-tab"
+        :class="{ active: route.path === '/resource' }"
+        @click="go('/resource')"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="7" />
+          <path d="M20 20l-3.5-3.5" stroke-linecap="round" />
+        </svg>
+        <span>搜索</span>
+      </button>
+
+      <button
+        type="button"
+        class="m-tab"
+        :class="{ active: route.path === '/downloads' }"
+        @click="go('/downloads')"
+      >
+        <span class="m-tab-icon-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 3v12m0 0l-4-4m4 4l4-4" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke-linecap="round" />
+          </svg>
+          <span v-if="activeDownloads > 0" class="m-tab-badge">{{ activeDownloads }}</span>
+        </span>
+        <span>下载</span>
+      </button>
+
+      <button
+        type="button"
+        class="m-tab"
+        :class="{ active: route.path === '/watchlist' }"
+        @click="go('/watchlist')"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" stroke-linejoin="round" />
+        </svg>
+        <span>想看</span>
+      </button>
+
+      <button
+        type="button"
+        class="m-tab"
+        :class="{ active: route.path === '/library' }"
+        @click="go('/library')"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="4" width="18" height="16" rx="2" />
+          <line x1="3" y1="10" x2="21" y2="10" />
+          <line x1="9" y1="10" x2="9" y2="20" />
+        </svg>
+        <span>片库</span>
+      </button>
+    </nav>
   </div>
 </template>
 
@@ -130,19 +234,22 @@ import { ref, onMounted, onUnmounted, watch } from "vue";
 import { useRouter, useRoute } from "vue-router";
 import { STORAGE_KEYS } from "@/constants/storage";
 import { baiduApi } from "@/api/baidu";
+import { resolveJellyfinUrl } from "@/api/jellyfin";
+import { useJellyfinStore } from "@/stores/jellyfin";
+import { addSearchHistory } from "@/utils/searchHistory";
+import { parseBaiduShareInput } from "@/utils/baiduLink";
 
 const router = useRouter();
 const route = useRoute();
+const jellyfinStore = useJellyfinStore();
 
+const searchInputRef = ref<HTMLInputElement | null>(null);
 const keyword = ref(String(route.query.q || ""));
 const searchFocused = ref(false);
 const isScrolled = ref(false);
 const baiduOk = ref(false);
 const activeDownloads = ref(0);
-const jellyfinUrl =
-  window.location.port === "8008"
-    ? `${window.location.protocol}//${window.location.hostname}:8096/jellyfin`
-    : "/jellyfin";
+const jellyfinUrl = resolveJellyfinUrl("/jellyfin");
 let statusTimer: number | undefined;
 
 watch(
@@ -173,7 +280,67 @@ const goChannel = (channel: string) => {
 const submitSearch = () => {
   const q = keyword.value.trim();
   if (!q) return;
+  searchInputRef.value?.blur();
+
+  const parsedShare = parseBaiduShareInput(q);
+  if (parsedShare) {
+    keyword.value = "";
+    router.push({
+      path: "/resource",
+      query: {
+        directUrl: parsedShare.url,
+        ...(parsedShare.pwd ? { directPwd: parsedShare.pwd } : {}),
+      },
+    });
+    return;
+  }
+
+  addSearchHistory(q);
   router.push({ path: "/resource", query: { q } });
+};
+
+const focusSearch = () => {
+  const el = searchInputRef.value;
+  if (!el) return;
+  el.focus();
+  el.select();
+};
+
+const onGlobalKeydown = (e: KeyboardEvent) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+    e.preventDefault();
+    focusSearch();
+    return;
+  }
+  if (e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    const active = document.activeElement as HTMLElement | null;
+    const tag = active?.tagName;
+    if (
+      tag === "INPUT" ||
+      tag === "TEXTAREA" ||
+      tag === "SELECT" ||
+      active?.isContentEditable
+    ) {
+      return;
+    }
+    e.preventDefault();
+    focusSearch();
+  }
+};
+
+let unmounted = false;
+
+const scheduleStatusPoll = () => {
+  if (statusTimer) {
+    window.clearTimeout(statusTimer);
+    statusTimer = undefined;
+  }
+  if (unmounted || document.hidden) return;
+  const intervalMs = activeDownloads.value > 0 ? 5000 : 30000;
+  statusTimer = window.setTimeout(async () => {
+    await fetchStatus();
+    scheduleStatusPoll();
+  }, intervalMs);
 };
 
 const fetchStatus = async () => {
@@ -188,20 +355,31 @@ const fetchStatus = async () => {
   }
 };
 
-const handleLogout = () => {
-  localStorage.removeItem(STORAGE_KEYS.TOKEN);
-  router.push("/login");
+const onVisibilityChange = () => {
+  if (document.hidden) {
+    if (statusTimer) {
+      window.clearTimeout(statusTimer);
+      statusTimer = undefined;
+    }
+  } else {
+    fetchStatus().then(scheduleStatusPoll);
+  }
 };
 
 onMounted(() => {
   window.addEventListener("scroll", onScroll, { passive: true });
-  fetchStatus();
-  statusTimer = window.setInterval(fetchStatus, 5000);
+  window.addEventListener("keydown", onGlobalKeydown);
+  document.addEventListener("visibilitychange", onVisibilityChange);
+  jellyfinStore.ensureLoaded();
+  fetchStatus().then(scheduleStatusPoll);
 });
 
 onUnmounted(() => {
+  unmounted = true;
   window.removeEventListener("scroll", onScroll);
-  if (statusTimer) window.clearInterval(statusTimer);
+  window.removeEventListener("keydown", onGlobalKeydown);
+  document.removeEventListener("visibilitychange", onVisibilityChange);
+  if (statusTimer) window.clearTimeout(statusTimer);
 });
 </script>
 
@@ -344,6 +522,19 @@ onUnmounted(() => {
   flex-shrink: 0;
 }
 
+.nf-search-kbd {
+  flex-shrink: 0;
+  padding: 1px 6px;
+  border-radius: 3px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.06);
+  color: #8c8c8c;
+  font-family: ui-monospace, SFMono-Regular, monospace;
+  font-size: 11px;
+  line-height: 1.4;
+  user-select: none;
+}
+
 .nf-search-clear {
   border: none;
   background: transparent;
@@ -456,16 +647,20 @@ onUnmounted(() => {
   }
 }
 
+.nf-mobile-tabs {
+  display: none;
+}
+
 @media (max-width: 820px) {
   .nf-nav {
     height: auto;
-    padding: 12px 16px;
+    padding: 10px 14px;
     flex-wrap: wrap;
-    gap: 10px;
+    gap: 8px;
     background: rgba(20, 20, 20, 0.96);
   }
   .nf-nav-left {
-    gap: 16px;
+    gap: 12px;
     width: 100%;
     justify-content: space-between;
   }
@@ -473,7 +668,7 @@ onUnmounted(() => {
     font-size: 18px;
   }
   .nf-links {
-    gap: 12px;
+    display: none;
   }
   .nf-nav-right {
     width: 100%;
@@ -486,8 +681,71 @@ onUnmounted(() => {
   .nf-status-pill .label {
     display: none;
   }
+  .nf-stage {
+    padding-bottom: 68px;
+  }
   .nf-stage.has-top-pad {
-    padding-top: 108px;
+    padding-top: 104px;
+  }
+  .nf-mobile-tabs {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 60;
+    height: 60px;
+    padding: 0 4px env(safe-area-inset-bottom, 0);
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    background: rgba(14, 14, 14, 0.96);
+    backdrop-filter: blur(14px);
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  .m-tab {
+    border: none;
+    background: transparent;
+    color: #8c8c8c;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    font-size: 10px;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 4px 0;
+
+    svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    &.active {
+      color: #ffffff;
+      svg {
+        color: var(--nf-red);
+      }
+    }
+  }
+  .m-tab-icon-wrap {
+    position: relative;
+    display: inline-flex;
+  }
+  .m-tab-badge {
+    position: absolute;
+    top: -4px;
+    right: -8px;
+    min-width: 15px;
+    height: 15px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: var(--nf-red);
+    color: #ffffff;
+    font-size: 9px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
   }
 }
 </style>

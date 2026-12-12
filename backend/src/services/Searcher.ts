@@ -6,43 +6,22 @@ import * as cheerio from "cheerio";
 import { config } from "../config";
 import { logger } from "../utils/logger";
 import { injectable } from "inversify";
+import {
+  PanSouSourceItem,
+  isBaiduLink,
+  extractPwdFromUrlOrText,
+  processRawPanSouBaiduItems,
+} from "../utils/searchRanking";
 
-export interface sourceItem {
-  messageId?: string;
-  title?: string;
-  completeTitle?: string;
-  link?: string;
-  pubDate?: string;
-  content?: string;
-  description?: string;
-  image?: string;
-  cloudLinks?: string[];
-  tags?: string[];
-  cloudType?: string;
-  pwd?: string;
-  source?: string;
-}
-
-function isBaiduLink(url: string): boolean {
-  return /^https?:\/\/(?:pan|yun)\.baidu\.com\//i.test((url || "").trim());
-}
-
-function extractPwdFromUrlOrText(url: string, pwd?: string): string {
-  if (pwd && pwd.trim()) return pwd.trim();
-  try {
-    const u = new URL(url);
-    const p = u.searchParams.get("pwd");
-    if (p) return p.trim();
-  } catch {
-    // ignore
-  }
-  return "";
-}
+export type sourceItem = PanSouSourceItem;
 
 @injectable()
 export class Searcher {
   private static instance: Searcher;
   private api: AxiosInstance | null = null;
+  private searchCache = new Map<string, { data: any[]; expiresAt: number }>();
+  private static readonly SEARCH_CACHE_TTL_MS = 8 * 60 * 1000;
+  private static readonly MAX_CACHE_ENTRIES = 200;
 
   constructor() {
     this.initAxiosInstance();
@@ -111,50 +90,12 @@ export class Searcher {
         return null;
       }
 
-      const rawBaiduItems: any[] = payload.data?.merged_by_type?.baidu || [];
-      const seenUrls = new Set<string>();
-      const list: sourceItem[] = [];
-
-      for (let i = 0; i < rawBaiduItems.length; i++) {
-        const it = rawBaiduItems[i];
-        const rawUrl = String(it?.url || "").trim();
-        if (!isBaiduLink(rawUrl)) continue;
-        if (seenUrls.has(rawUrl)) continue;
-        seenUrls.add(rawUrl);
-
-        const pwd = extractPwdFromUrlOrText(rawUrl, it?.password);
-        let fullUrl = rawUrl;
-        if (pwd && !rawUrl.includes("pwd=")) {
-          fullUrl += (rawUrl.includes("?") ? "&" : "?") + `pwd=${encodeURIComponent(pwd)}`;
-        }
-
-        const note = String(it?.note || "")
-          .replace(/\s+/g, " ")
-          .trim();
-        const title = note || keyword.trim();
-        const src = String(it?.source || "PanSou");
-        const tags: string[] = ["百度网盘"];
-        if (/4K|2160p/i.test(note)) tags.push("4K");
-        else if (/1080p|蓝光|BD/i.test(note)) tags.push("1080P");
-        if (/杜比|HDR|DV/i.test(note)) tags.push("HDR/杜比");
-        if (/国粤|双语|国语|中字|简繁/i.test(note)) tags.push("中字/双语");
-
-        list.push({
-          messageId: `pansou-${i}`,
-          title,
-          content: note,
-          pubDate: it?.datetime || "",
-          image: "",
-          cloudLinks: [fullUrl],
-          cloudType: "baiduPan",
-          pwd,
-          source: src,
-          tags,
-        });
-      }
+      const rawBaiduItems: Array<Record<string, unknown>> =
+        Array.isArray(payload.data?.merged_by_type?.baidu) ? payload.data.merged_by_type.baidu : [];
+      const sortedList = processRawPanSouBaiduItems(rawBaiduItems, keyword, Date.now());
 
       return {
-        list,
+        list: sortedList,
         channelInfo: {
           id: "pansou",
           name: "PanSou 百度网盘聚合",
@@ -168,7 +109,18 @@ export class Searcher {
     }
   }
 
-  async searchAll(keyword: string, channelId?: string, messageId?: string) {
+  async searchAll(keyword: string, channelId?: string, messageId?: string, forceRefresh = false) {
+    const cacheKey = `${(keyword || "").trim().toLowerCase()}|${channelId || ""}|${messageId || ""}`;
+    if (!forceRefresh) {
+      const cached = this.searchCache.get(cacheKey);
+      if (cached) {
+        if (Date.now() < cached.expiresAt) {
+          return { data: cached.data };
+        }
+        this.searchCache.delete(cacheKey);
+      }
+    }
+
     const allResults: any[] = [];
 
     // 1. 优先查本地 PanSou（仅百度网盘）
@@ -219,6 +171,19 @@ export class Searcher {
       });
 
       await Promise.all(searchPromises);
+    }
+
+    if (allResults.length > 0) {
+      if (this.searchCache.size >= Searcher.MAX_CACHE_ENTRIES) {
+        const oldestKey = this.searchCache.keys().next().value;
+        if (oldestKey !== undefined) {
+          this.searchCache.delete(oldestKey);
+        }
+      }
+      this.searchCache.set(cacheKey, {
+        data: allResults,
+        expiresAt: Date.now() + Searcher.SEARCH_CACHE_TTL_MS,
+      });
     }
 
     return {

@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { container } from "../inversify.config";
 import { TYPES } from "../core/types";
+import { ApiResponse } from "../core/ApiResponse";
 import { Cloud115Controller } from "../controllers/cloud115";
 import { QuarkController } from "../controllers/quark";
 import { ResourceController } from "../controllers/resource";
@@ -10,6 +11,9 @@ import { SettingController } from "../controllers/setting";
 import { UserController } from "../controllers/user";
 import { SponsorsController } from "../controllers/sponsors";
 import { BaiduPanController } from "../controllers/baiduPan";
+import { JellyfinController } from "../controllers/jellyfin";
+import { WatchlistController } from "../controllers/watchlist";
+import { LibraryController } from "../controllers/library";
 
 const router = Router();
 
@@ -23,6 +27,14 @@ const settingController = container.get<SettingController>(TYPES.SettingControll
 const userController = container.get<UserController>(TYPES.UserController);
 const sponsorsController = container.get<SponsorsController>(TYPES.SponsorsController);
 const baiduPanController = container.get<BaiduPanController>(TYPES.BaiduPanController);
+const jellyfinController = container.get<JellyfinController>(TYPES.JellyfinController);
+const watchlistController = container.get<WatchlistController>(TYPES.WatchlistController);
+const libraryController = container.get<LibraryController>(TYPES.LibraryController);
+
+// 健康检查
+router.get("/health", (_req, res) => {
+  res.json(ApiResponse.success({ ok: true }));
+});
 
 // 用户相关路由
 router.post("/user/login", (req, res) => userController.login(req, res));
@@ -59,9 +71,29 @@ router.get("/douban/image", (req, res) => doubanController.proxyImage(req, res))
 // 百度网盘转存与容器内 BaiduPCS-Go 下载
 router.get("/baidu/status", (req, res) => baiduPanController.status(req, res));
 router.get("/baidu/share-info", (req, res) => baiduPanController.shareInfo(req, res));
+router.post("/baidu/verify-batch", (req, res) => baiduPanController.verifyBatch(req, res));
 router.post("/baidu/download", (req, res) => baiduPanController.download(req, res));
 router.get("/baidu/tasks", (req, res) => baiduPanController.tasks(req, res));
+router.get("/baidu/tasks/stream", (req, res) => baiduPanController.streamTasks(req, res));
+router.post("/baidu/tasks/:id/retry", (req, res) => baiduPanController.retryTask(req, res));
 router.delete("/baidu/tasks/:id", (req, res) => baiduPanController.deleteTask(req, res));
 router.post("/baidu/cookie", (req, res) => baiduPanController.updateCookie(req, res));
+router.get("/baidu/preferences", (req, res) => baiduPanController.getPreferences(req, res));
+router.post("/baidu/preferences", (req, res) => baiduPanController.savePreferences(req, res));
+
+// Jellyfin 媒体库集成
+router.get("/jellyfin/library", (req, res) => jellyfinController.library(req, res));
+router.get("/jellyfin/home", (req, res) => jellyfinController.home(req, res));
+router.get("/jellyfin/image", (req, res) => jellyfinController.proxyImage(req, res));
+
+// 想看订阅
+router.get("/watchlist", (req, res) => watchlistController.list(req, res));
+router.post("/watchlist", (req, res) => watchlistController.add(req, res));
+router.delete("/watchlist/:id", (req, res) => watchlistController.remove(req, res));
+router.post("/watchlist/:id/check", (req, res) => watchlistController.check(req, res));
+
+// 本地片库存储管理
+router.get("/library/local", (req, res) => libraryController.listLocal(req, res));
+router.delete("/library/local", (req, res) => libraryController.deleteLocal(req, res));
 
 export default router;

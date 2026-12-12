@@ -12,6 +12,10 @@ import { ImageService } from "./services/ImageService";
 import { SettingService } from "./services/SettingService";
 import { SponsorsService } from "./services/SponsorsService";
 import { BaiduPanService } from "./services/BaiduPanService";
+import { JellyfinService } from "./services/JellyfinService";
+import { NotifyService } from "./services/NotifyService";
+import { WatchlistService } from "./services/WatchlistService";
+import { LocalLibraryService } from "./services/LocalLibraryService";
 // Controllers
 import { Cloud115Controller } from "./controllers/cloud115";
 import { QuarkController } from "./controllers/quark";
@@ -22,6 +26,9 @@ import { SettingController } from "./controllers/setting";
 import { UserController } from "./controllers/user";
 import { SponsorsController } from "./controllers/sponsors";
 import { BaiduPanController } from "./controllers/baiduPan";
+import { JellyfinController } from "./controllers/jellyfin";
+import { WatchlistController } from "./controllers/watchlist";
+import { LibraryController } from "./controllers/library";
 const container = new Container();
 
 // Services
@@ -35,6 +42,10 @@ container.bind<DoubanService>(TYPES.DoubanService).to(DoubanService).inSingleton
 container.bind<UserService>(TYPES.UserService).to(UserService).inSingletonScope();
 container.bind<SponsorsService>(TYPES.SponsorsService).to(SponsorsService).inSingletonScope();
 container.bind<BaiduPanService>(TYPES.BaiduPanService).to(BaiduPanService).inSingletonScope();
+container.bind<JellyfinService>(TYPES.JellyfinService).to(JellyfinService).inSingletonScope();
+container.bind<NotifyService>(TYPES.NotifyService).to(NotifyService).inSingletonScope();
+container.bind<WatchlistService>(TYPES.WatchlistService).to(WatchlistService).inSingletonScope();
+container.bind<LocalLibraryService>(TYPES.LocalLibraryService).to(LocalLibraryService).inSingletonScope();
 // Controllers
 container.bind<Cloud115Controller>(TYPES.Cloud115Controller).to(Cloud115Controller);
 container.bind<QuarkController>(TYPES.QuarkController).to(QuarkController);
@@ -45,5 +56,8 @@ container.bind<SettingController>(TYPES.SettingController).to(SettingController)
 container.bind<UserController>(TYPES.UserController).to(UserController);
 container.bind<SponsorsController>(TYPES.SponsorsController).to(SponsorsController);
 container.bind<BaiduPanController>(TYPES.BaiduPanController).to(BaiduPanController);
+container.bind<JellyfinController>(TYPES.JellyfinController).to(JellyfinController);
+container.bind<WatchlistController>(TYPES.WatchlistController).to(WatchlistController);
+container.bind<LibraryController>(TYPES.LibraryController).to(LibraryController);
 
 export { container };

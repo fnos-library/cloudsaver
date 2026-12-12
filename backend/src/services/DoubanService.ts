@@ -174,7 +174,7 @@ export class DoubanService {
 
   async fetchPosterImage(url: string): Promise<{ data: Buffer; contentType: string }> {
     const parsed = new URL(url);
-    if (!/doubanio\.com$/i.test(parsed.hostname)) {
+    if (parsed.protocol !== "https:" || !/(?:^|\.)doubanio\.com$/i.test(parsed.hostname)) {
       throw new Error("仅支持代理豆瓣海报图片");
     }
     const res = await axios.get<ArrayBuffer>(url, {

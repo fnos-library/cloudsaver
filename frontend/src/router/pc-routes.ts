@@ -23,6 +23,16 @@ const routes: RouteRecordRaw[] = [
         component: () => import("@/views/Downloads.vue"),
       },
       {
+        path: "/watchlist",
+        name: "watchlist",
+        component: () => import("@/views/Watchlist.vue"),
+      },
+      {
+        path: "/library",
+        name: "library",
+        component: () => import("@/views/Library.vue"),
+      },
+      {
         path: "/setting",
         name: "setting",
         component: () => import("@/views/Setting.vue"),
@@ -31,8 +41,7 @@ const routes: RouteRecordRaw[] = [
   },
   {
     path: "/login",
-    name: "login",
-    component: () => import("@/views/pc/Login.vue"),
+    redirect: "/douban",
   },
   {
     path: "/:pathMatch(.*)*",

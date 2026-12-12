@@ -9,6 +9,10 @@ export const TYPES = {
   UserService: Symbol.for("UserService"),
   SponsorsService: Symbol.for("SponsorsService"),
   BaiduPanService: Symbol.for("BaiduPanService"),
+  JellyfinService: Symbol.for("JellyfinService"),
+  NotifyService: Symbol.for("NotifyService"),
+  WatchlistService: Symbol.for("WatchlistService"),
+  LocalLibraryService: Symbol.for("LocalLibraryService"),
 
   Cloud115Controller: Symbol.for("Cloud115Controller"),
   QuarkController: Symbol.for("QuarkController"),
@@ -19,4 +23,7 @@ export const TYPES = {
   UserController: Symbol.for("UserController"),
   SponsorsController: Symbol.for("SponsorsController"),
   BaiduPanController: Symbol.for("BaiduPanController"),
+  JellyfinController: Symbol.for("JellyfinController"),
+  WatchlistController: Symbol.for("WatchlistController"),
+  LibraryController: Symbol.for("LibraryController"),
 };

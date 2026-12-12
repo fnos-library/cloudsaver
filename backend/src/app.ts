@@ -17,6 +17,8 @@ class App {
   }
 
   private setupExpress(): void {
+    this.app.set("trust proxy", 1);
+
     // 设置中间件
     setupMiddlewares(this.app);
 
