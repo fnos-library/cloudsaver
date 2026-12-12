@@ -112,22 +112,31 @@ body {
   border-top: 1px solid rgba(255, 255, 255, 0.06);
 }
 .el-message {
-  background: #222222 !important;
-  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  background: #1f1f1f !important;
+  border: 1px solid rgba(255, 255, 255, 0.2) !important;
   color: #ffffff !important;
-  padding: 10px 16px !important;
-  border-radius: 6px !important;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6) !important;
+  padding: 14px 22px !important;
+  border-radius: 8px !important;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.78) !important;
+  min-width: 280px !important;
+}
+.el-message--error {
+  border-left: 4px solid #e50914 !important;
+}
+.el-message--success {
+  border-left: 4px solid #46d369 !important;
 }
 .el-message__icon {
-  width: 16px !important;
-  height: 16px !important;
-  font-size: 16px !important;
-  margin-right: 8px !important;
+  width: 20px !important;
+  height: 20px !important;
+  font-size: 20px !important;
+  margin-right: 10px !important;
   flex-shrink: 0;
 }
 .el-message__content {
-  font-size: 13px !important;
-  line-height: 1.4 !important;
+  color: #ffffff !important;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  line-height: 1.5 !important;
 }
 </style>
