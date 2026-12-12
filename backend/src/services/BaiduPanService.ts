@@ -1,6 +1,9 @@
 import axios, { AxiosInstance } from "axios";
-import { spawn, ChildProcess } from "child_process";
+import { spawn, execFile, ChildProcess } from "child_process";
+import { promisify } from "util";
 import fs from "fs";
+
+const execFileAsync = promisify(execFile);
 import path from "path";
 import crypto from "crypto";
 import { injectable } from "inversify";
@@ -92,6 +95,14 @@ export class BaiduPanService {
   private tasks: DownloadTask[] = [];
   private activeProcs = new Map<string, ChildProcess>();
   private tasksFile = path.resolve(process.env.DOWNLOAD_TASKS_FILE || "/app/data/download-tasks.json");
+  private cookieStatusCache: {
+    cookieFile: string;
+    cookieMtimeMs: number;
+    cookieValid: boolean;
+    cookieMessage: string;
+    checkedAt: number;
+  } | null = null;
+  private static readonly COOKIE_STATUS_CACHE_TTL_MS = 120_000;
 
   constructor() {
     this.loadTasks();
@@ -123,6 +134,41 @@ export class BaiduPanService {
 
   private getPcsConfigDir(): string {
     return process.env.BAIDUPCS_CONFIG_DIR || "/app/pcs-config";
+  }
+
+  private buildPcsEnv(): NodeJS.ProcessEnv {
+    const env: NodeJS.ProcessEnv = { ...process.env };
+    for (const key of [
+      "HTTP_PROXY",
+      "HTTPS_PROXY",
+      "ALL_PROXY",
+      "http_proxy",
+      "https_proxy",
+      "all_proxy",
+    ]) {
+      delete env[key];
+    }
+    env.BAIDUPCS_GO_CONFIG_DIR = this.getPcsConfigDir();
+    return env;
+  }
+
+  private async fixDownloadedPermissions(targets: string[], task: DownloadTask): Promise<void> {
+    const rawOwner = (process.env.DOWNLOAD_OWNER_UID_GID || "1000:1001").trim();
+    const owner = /^\d+:\d+$/.test(rawOwner) ? rawOwner : "1000:1001";
+    if (owner !== rawOwner) {
+      logger.warn(`无效的 DOWNLOAD_OWNER_UID_GID=${rawOwner}，回退为 ${owner}`);
+    }
+    for (const target of targets) {
+      if (!fs.existsSync(target)) continue;
+      try {
+        await execFileAsync("chown", ["-R", owner, "--", target]);
+        await execFileAsync("chmod", ["-R", "a+rX", "--", target]);
+      } catch (err) {
+        const msg = (err as Error).message;
+        logger.warn(`修正下载目录权限失败 (${target}): ${msg}`);
+        this.appendLog(task, `权限修正警告 (${path.basename(target)}): ${msg}`);
+      }
+    }
   }
 
   private resolveCookieFile(): string | null {
@@ -219,21 +265,47 @@ export class BaiduPanService {
     let cookieMessage = cookieFile ? "已配置" : "未配置 Cookie";
 
     if (cookieFile) {
+      let cookieMtimeMs = 0;
       try {
-        const client = this.createBaiduClient();
-        const res = await client.get("https://pan.baidu.com/api/list", {
-          params: { dir: "/", num: "1", web: "1" },
-          timeout: 8000,
-        });
-        if (res.data?.errno === 0) {
-          cookieValid = true;
-          cookieMessage = "百度网盘已连接";
-        } else {
-          cookieMessage = ERRNO_HINTS[res.data?.errno] || `errno=${res.data?.errno}`;
-        }
-      } catch (err) {
-        cookieMessage = (err as Error).message;
+        cookieMtimeMs = fs.statSync(cookieFile).mtimeMs;
+      } catch {
+        cookieMtimeMs = 0;
       }
+      const now = Date.now();
+      if (
+        this.cookieStatusCache &&
+        this.cookieStatusCache.cookieFile === cookieFile &&
+        this.cookieStatusCache.cookieMtimeMs === cookieMtimeMs &&
+        now - this.cookieStatusCache.checkedAt < BaiduPanService.COOKIE_STATUS_CACHE_TTL_MS
+      ) {
+        cookieValid = this.cookieStatusCache.cookieValid;
+        cookieMessage = this.cookieStatusCache.cookieMessage;
+      } else {
+        try {
+          const client = this.createBaiduClient();
+          const res = await client.get("https://pan.baidu.com/api/list", {
+            params: { dir: "/", num: "1", web: "1" },
+            timeout: 8000,
+          });
+          if (res.data?.errno === 0) {
+            cookieValid = true;
+            cookieMessage = "百度网盘已连接";
+          } else {
+            cookieMessage = ERRNO_HINTS[res.data?.errno] || `errno=${res.data?.errno}`;
+          }
+        } catch (err) {
+          cookieMessage = (err as Error).message;
+        }
+        this.cookieStatusCache = {
+          cookieFile,
+          cookieMtimeMs,
+          cookieValid,
+          cookieMessage,
+          checkedAt: now,
+        };
+      }
+    } else {
+      this.cookieStatusCache = null;
     }
 
     return {
@@ -256,6 +328,7 @@ export class BaiduPanService {
     const target = "/app/data/baidu_cookie";
     fs.mkdirSync(path.dirname(target), { recursive: true });
     fs.writeFileSync(target, clean, { encoding: "utf-8", mode: 0o600 });
+    this.cookieStatusCache = null;
 
     // 同步登录 BaiduPCS-Go
     const pcsBin = this.getPcsBin();
@@ -264,7 +337,7 @@ export class BaiduPanService {
       fs.mkdirSync(pcsConfigDir, { recursive: true });
       await new Promise<void>((resolve, reject) => {
         const proc = spawn(pcsBin, ["login", `-cookies=${clean}`], {
-          env: { ...process.env, BAIDUPCS_GO_CONFIG_DIR: pcsConfigDir },
+          env: this.buildPcsEnv(),
         });
         let stderr = "";
         proc.stderr.on("data", (d) => (stderr += d.toString()));
@@ -571,12 +644,14 @@ export class BaiduPanService {
       }
 
       fs.mkdirSync(task.saveToDir, { recursive: true });
+      const beforeEntries = new Set<string>(
+        fs.existsSync(task.saveToDir) ? fs.readdirSync(task.saveToDir) : []
+      );
       task.status = "downloading";
       task.message = `正在通过 BaiduPCS-Go 下载到 ${task.saveToDir}...`;
       this.saveTasks();
 
       const parallel = process.env.BAIDUPCS_PARALLEL || "8";
-      const pcsConfigDir = this.getPcsConfigDir();
 
       for (let i = 0; i < savedPaths.length; i++) {
         if (this.isCancelled(task)) return;
@@ -588,10 +663,7 @@ export class BaiduPanService {
             pcsBin,
             ["d", remotePath, "--saveto", task.saveToDir, "-p", parallel, "--retry", "5"],
             {
-              env: {
-                ...process.env,
-                BAIDUPCS_GO_CONFIG_DIR: pcsConfigDir,
-              },
+              env: this.buildPcsEnv(),
             }
           );
           this.activeProcs.set(task.id, proc);
@@ -647,6 +719,22 @@ export class BaiduPanService {
       }
 
       if (!this.isCancelled(task)) {
+        const permTargets = new Set<string>();
+        if (fs.existsSync(task.saveToDir)) {
+          for (const entry of fs.readdirSync(task.saveToDir)) {
+            if (!beforeEntries.has(entry)) {
+              permTargets.add(path.join(task.saveToDir, entry));
+            }
+          }
+        }
+        for (const remotePath of savedPaths) {
+          const base = path.basename(remotePath);
+          if (base) {
+            permTargets.add(path.join(task.saveToDir, base));
+          }
+        }
+        await this.fixDownloadedPermissions(Array.from(permTargets), task);
+
         task.status = "completed";
         task.progress = 100;
         task.speed = "";
