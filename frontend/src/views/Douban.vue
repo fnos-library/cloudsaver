@@ -1,104 +1,116 @@
 <template>
   <div class="nf-home">
-    <!-- Full-Bleed Netflix Hero Billboard -->
-    <section v-if="heroItem" class="nf-billboard">
-      <div
-        class="billboard-backdrop"
-        :style="{ backgroundImage: `url(${posterUrl(heroItem.cover)})` }"
-      ></div>
-      <div class="billboard-vignette-left"></div>
-      <div class="billboard-vignette-bottom"></div>
+    <!-- ========== 首页模式（纯奈飞：Hero Billboard + 横向推荐行，不出分类） ========== -->
+    <template v-if="!selectedChannel">
+      <section v-if="homeHero" class="nf-billboard">
+        <div
+          class="billboard-backdrop"
+          :style="{ backgroundImage: `url(${posterUrl(homeHero.cover)})` }"
+        ></div>
+        <div class="billboard-vignette-left"></div>
+        <div class="billboard-vignette-bottom"></div>
 
-      <div class="billboard-content">
-        <div class="billboard-kicker">
-          <span class="n-mark">N</span>
-          <span>{{ activeChannelLabel }}</span>
-        </div>
-
-        <h1 class="billboard-title">{{ heroItem.title }}</h1>
-
-        <div class="billboard-meta">
-          <span v-if="heroItem.rate" class="match-score">豆瓣 {{ heroItem.rate }} 分</span>
-          <span class="meta-box">4K / HDR</span>
-          <span class="meta-box">百度网盘直下</span>
-        </div>
-
-        <p v-if="heroCastLine" class="billboard-cast">{{ heroCastLine }}</p>
-        <p v-else class="billboard-desc">
-          通过本地 PanSou 聚合引擎实时检索百度网盘片源，一键验活转存，容器内 BaiduPCS-Go 高速直落飞牛 NAS 媒体库。
-        </p>
-
-        <div class="billboard-actions">
-          <button class="btn-play" @click="searchMovie(heroItem)">
-            <svg viewBox="0 0 24 24" fill="currentColor">
-              <polygon points="5 3 19 12 5 21 5 3" />
-            </svg>
-            <span>搜索百度片源</span>
-          </button>
-
-          <a
-            v-if="heroItem.url"
-            :href="heroItem.url"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="btn-info"
-          >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <circle cx="12" cy="12" r="10" />
-              <line x1="12" y1="16" x2="12" y2="12" />
-              <line x1="12" y1="8" x2="12.01" y2="8" />
-            </svg>
-            <span>豆瓣详情</span>
-          </a>
-        </div>
-      </div>
-
-      <div class="billboard-poster-stage" @click="searchMovie(heroItem)">
-        <img :src="posterUrl(heroItem.cover)" :alt="heroItem.title" />
-      </div>
-    </section>
-
-    <div class="nf-content">
-      <!-- Netflix Horizontal Carousels (shown on 首页 when no sub-filters are active) -->
-      <section v-if="showHomeRows" class="nf-rows">
-        <div v-for="row in homeRows" :key="row.key" class="nf-row">
-          <div class="row-head">
-            <h2>{{ row.title }}</h2>
-            <button class="row-more" @click="jumpToRow(row)">查看全部 ›</button>
+        <div class="billboard-content">
+          <div class="billboard-kicker">
+            <span class="n-mark">N</span>
+            <span>DOUBAN · 精选推荐</span>
           </div>
 
-          <div class="row-scroller">
-            <article
-              v-for="item in row.items"
-              :key="row.key + '-' + item.id"
-              class="row-tile"
-              @click="searchMovie(item)"
+          <h1 class="billboard-title">{{ homeHero.title }}</h1>
+
+          <div class="billboard-meta">
+            <span v-if="homeHero.rate" class="match-score">豆瓣 {{ homeHero.rate }} 分</span>
+            <span class="meta-box">4K / HDR</span>
+            <span class="meta-box">百度网盘直下</span>
+          </div>
+
+          <p v-if="heroCastLine" class="billboard-cast">{{ heroCastLine }}</p>
+          <p v-else class="billboard-desc">
+            本地 PanSou 聚合检索百度网盘片源，一键验活转存，容器内 BaiduPCS-Go 高速下载至飞牛 NAS 媒体库。
+          </p>
+
+          <div class="billboard-actions">
+            <button class="btn-play" @click="searchMovie(homeHero)">
+              <svg viewBox="0 0 24 24" fill="currentColor">
+                <polygon points="5 3 19 12 5 21 5 3" />
+              </svg>
+              <span>搜索百度片源</span>
+            </button>
+
+            <a
+              v-if="homeHero.url"
+              :href="homeHero.url"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn-info"
             >
-              <div class="tile-frame">
-                <img :src="posterUrl(item.cover)" :alt="item.title" loading="lazy" />
-                <span v-if="item.rate" class="tile-score">{{ item.rate }}</span>
-                <div class="tile-overlay">
-                  <div class="tile-play-circle">
-                    <svg viewBox="0 0 24 24" fill="currentColor">
-                      <polygon points="6 4 20 12 6 20 6 4" />
-                    </svg>
-                  </div>
-                  <div class="tile-bottom">
-                    <h3 class="tile-title" :title="item.title">{{ item.title }}</h3>
-                    <span class="tile-sub">检索百度网盘</span>
-                  </div>
-                </div>
-              </div>
-            </article>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10" />
+                <line x1="12" y1="16" x2="12" y2="12" />
+                <line x1="12" y1="8" x2="12.01" y2="8" />
+              </svg>
+              <span>豆瓣详情</span>
+            </a>
           </div>
+        </div>
+
+        <div class="billboard-poster-stage" @click="searchMovie(homeHero)">
+          <img :src="posterUrl(homeHero.cover)" :alt="homeHero.title" />
         </div>
       </section>
 
-      <!-- Multi-Dimensional Netflix Dark Filter Bar -->
+      <div class="nf-content" :class="{ 'no-hero': !homeHero }">
+        <div v-if="homeLoading && homeRows.length === 0" class="rows-skeleton">
+          <div v-for="r in 3" :key="r" class="row-skel-group">
+            <div class="row-skel-title"></div>
+            <div class="poster-grid">
+              <div v-for="n in 7" :key="n" class="poster-skeleton"></div>
+            </div>
+          </div>
+        </div>
+
+        <section v-else class="nf-rows">
+          <div v-for="row in homeRows" :key="row.key" class="nf-row">
+            <div class="row-head">
+              <h2>{{ row.title }}</h2>
+              <button class="row-more" @click="jumpToRow(row)">查看全部 ›</button>
+            </div>
+
+            <div class="row-scroller">
+              <article
+                v-for="item in row.items"
+                :key="row.key + '-' + item.id"
+                class="row-tile"
+                @click="searchMovie(item)"
+              >
+                <div class="tile-frame">
+                  <img :src="posterUrl(item.cover)" :alt="item.title" loading="lazy" />
+                  <span v-if="item.rate" class="tile-score">{{ item.rate }}</span>
+                  <div class="tile-overlay">
+                    <div class="tile-play-circle">
+                      <svg viewBox="0 0 24 24" fill="currentColor">
+                        <polygon points="6 4 20 12 6 20 6 4" />
+                      </svg>
+                    </div>
+                    <div class="tile-bottom">
+                      <h3 class="tile-title" :title="item.title">{{ item.title }}</h3>
+                      <span class="tile-sub">检索百度网盘</span>
+                    </div>
+                  </div>
+                </div>
+              </article>
+            </div>
+          </div>
+        </section>
+      </div>
+    </template>
+
+    <!-- ========== 频道分类模式（电影 / 电视剧 / 动漫：多维筛选 + 海报墙 + 加载更多） ========== -->
+    <div v-else class="channel-page">
       <section class="filter-panel">
         <div class="filter-panel-head">
           <div class="filter-title-group">
-            <h2>{{ selectedChannel ? `${selectedChannel}片库` : "分类片库探索" }}</h2>
+            <h1>{{ selectedChannel }}</h1>
             <span class="filter-summary">
               已加载 {{ items.length }} 部
               <template v-if="hasActiveFilter"> · 已启用筛选</template>
@@ -124,23 +136,6 @@
           </div>
         </div>
 
-        <!-- 频道 -->
-        <div class="filter-row">
-          <span class="filter-label">频道</span>
-          <div class="filter-options">
-            <button
-              v-for="ch in channelOptions"
-              :key="ch.value"
-              class="f-pill"
-              :class="{ active: selectedChannel === ch.value }"
-              @click="selectChannel(ch.value)"
-            >
-              {{ ch.label }}
-            </button>
-          </div>
-        </div>
-
-        <!-- 类型 -->
         <div class="filter-row">
           <span class="filter-label">类型</span>
           <div class="filter-options">
@@ -156,7 +151,6 @@
           </div>
         </div>
 
-        <!-- 年代 -->
         <div class="filter-row">
           <span class="filter-label">年代</span>
           <div class="filter-options">
@@ -172,7 +166,6 @@
           </div>
         </div>
 
-        <!-- 地区 -->
         <div class="filter-row">
           <span class="filter-label">地区</span>
           <div class="filter-options">
@@ -189,18 +182,15 @@
         </div>
       </section>
 
-      <!-- Loading Skeletons -->
       <div v-if="loading && items.length === 0" class="poster-grid">
         <div v-for="n in 14" :key="n" class="poster-skeleton"></div>
       </div>
 
-      <!-- Empty -->
       <div v-else-if="!loading && items.length === 0" class="nf-empty">
         <p>当前筛选条件下没有找到影片，试试放宽年代或地区条件</p>
         <button class="btn-info" @click="resetFilters">重置筛选</button>
       </div>
 
-      <!-- Poster Wall -->
       <div v-else class="poster-grid">
         <article
           v-for="item in items"
@@ -229,7 +219,6 @@
         </article>
       </div>
 
-      <!-- Load More Pagination -->
       <div v-if="items.length > 0" class="load-more-wrap">
         <button
           v-if="hasMore"
@@ -258,15 +247,6 @@ interface HomeRow {
   sort?: "U" | "S" | "R" | "T";
   items: DiscoverItem[];
 }
-
-const channelOptions = [
-  { label: "全部", value: "" },
-  { label: "电影", value: "电影" },
-  { label: "剧集", value: "电视剧" },
-  { label: "动漫", value: "动漫" },
-  { label: "综艺", value: "综艺" },
-  { label: "纪录片", value: "纪录片" },
-];
 
 const genreOptions = [
   "全部",
@@ -363,6 +343,7 @@ const hasMore = ref(true);
 const PAGE_SIZE = 30;
 
 const homeRows = ref<HomeRow[]>([]);
+const homeLoading = ref(false);
 
 const hasActiveFilter = computed(
   () =>
@@ -373,19 +354,10 @@ const hasActiveFilter = computed(
     selectedRange.value !== "0,10"
 );
 
-const showHomeRows = computed(
-  () => !selectedChannel.value && !hasActiveFilter.value && homeRows.value.length > 0
-);
-
-const heroItem = computed(() => items.value[0] || homeRows.value[0]?.items[0] || null);
-
-const activeChannelLabel = computed(() => {
-  if (selectedChannel.value) return `DOUBAN · ${selectedChannel.value}`;
-  return "DOUBAN · 精选推荐";
-});
+const homeHero = computed(() => homeRows.value[0]?.items[0] || null);
 
 const heroCastLine = computed(() => {
-  const h = heroItem.value;
+  const h = homeHero.value;
   if (!h) return "";
   const parts: string[] = [];
   if (h.directors && h.directors.length) parts.push(`导演：${h.directors.slice(0, 2).join(" / ")}`);
@@ -398,7 +370,8 @@ const posterUrl = (raw?: string) => {
   return `/api/douban/image?url=${encodeURIComponent(raw)}`;
 };
 
-const fetchDiscover = async (append = false) => {
+const fetchChannelDiscover = async (append = false) => {
+  if (!selectedChannel.value) return;
   if (append) {
     loadingMore.value = true;
   } else {
@@ -409,7 +382,7 @@ const fetchDiscover = async (append = false) => {
     const list = await doubanApi.discover({
       sort: selectedSort.value,
       range: selectedRange.value,
-      tags: selectedChannel.value || "电影",
+      tags: selectedChannel.value,
       genres: selectedGenre.value,
       countries: selectedCountry.value,
       year_range: selectedYear.value,
@@ -418,8 +391,7 @@ const fetchDiscover = async (append = false) => {
     });
     if (append) {
       const seen = new Set(items.value.map((i) => i.id));
-      const fresh = list.filter((i) => !seen.has(i.id));
-      items.value = [...items.value, ...fresh];
+      items.value = [...items.value, ...list.filter((i) => !seen.has(i.id))];
     } else {
       items.value = list;
     }
@@ -434,6 +406,8 @@ const fetchDiscover = async (append = false) => {
 };
 
 const loadHomeRows = async () => {
+  if (homeRows.value.length > 0) return;
+  homeLoading.value = true;
   const specs = [
     { key: "hot-movies", title: "近期热门电影", channel: "电影", sort: "U" as const },
     {
@@ -446,35 +420,33 @@ const loadHomeRows = async () => {
     { key: "top-rated", title: "豆瓣高分佳片", channel: "电影", sort: "S" as const },
     { key: "hot-anime", title: "热门动画番剧", channel: "动漫", sort: "U" as const },
   ];
-  const results = await Promise.all(
-    specs.map(async (s) => {
-      try {
-        const list = await doubanApi.discover({
-          tags: s.channel,
-          countries: s.country || "",
-          sort: s.sort,
-          range: s.sort === "S" ? "8,10" : "0,10",
-          start: 0,
-          limit: 16,
-        });
-        return { ...s, items: list };
-      } catch {
-        return { ...s, items: [] };
+
+  // 逐行加载并实时渲染，既避免并发打爆豆瓣，又能首行秒出
+  const loaded: HomeRow[] = [];
+  for (const s of specs) {
+    try {
+      const list = await doubanApi.discover({
+        tags: s.channel,
+        countries: s.country || "",
+        sort: s.sort,
+        range: s.sort === "S" ? "8,10" : "0,10",
+        start: 0,
+        limit: 18,
+      });
+      if (list.length > 0) {
+        loaded.push({ ...s, items: list });
+        homeRows.value = [...loaded];
       }
-    })
-  );
-  homeRows.value = results.filter((r) => r.items.length > 0);
+    } catch {
+      // skip failed row
+    }
+  }
+  homeLoading.value = false;
 };
 
 const resetAndFetch = () => {
   hasMore.value = true;
-  fetchDiscover(false);
-};
-
-const selectChannel = (ch: string) => {
-  selectedChannel.value = ch;
-  router.replace({ path: "/douban", query: ch ? { channel: ch } : {} });
-  resetAndFetch();
+  fetchChannelDiscover(false);
 };
 
 const selectGenre = (g: string) => {
@@ -502,17 +474,17 @@ const resetFilters = () => {
 };
 
 const jumpToRow = (row: HomeRow) => {
-  selectedChannel.value = row.channel;
+  selectedGenre.value = "";
+  selectedYear.value = "";
   selectedCountry.value = row.country || "";
   selectedSort.value = row.sort || "U";
   selectedRange.value = row.sort === "S" ? "8,10" : "0,10";
-  router.replace({ path: "/douban", query: { channel: row.channel } });
-  resetAndFetch();
+  router.push({ path: "/douban", query: { channel: row.channel } });
 };
 
 const loadMore = () => {
   if (loadingMore.value || !hasMore.value) return;
-  fetchDiscover(true);
+  fetchChannelDiscover(true);
 };
 
 const searchMovie = (item: DiscoverItem) => {
@@ -528,22 +500,18 @@ const searchMovie = (item: DiscoverItem) => {
   });
 };
 
-watch(
-  () => route.query.channel,
-  (val) => {
-    const ch = typeof val === "string" ? val : "";
-    if (ch !== selectedChannel.value) {
-      selectedChannel.value = ch;
-      resetAndFetch();
-    }
+const syncChannel = () => {
+  const ch = typeof route.query.channel === "string" ? route.query.channel : "";
+  selectedChannel.value = ch;
+  if (!ch) {
+    loadHomeRows();
+  } else {
+    resetAndFetch();
   }
-);
+};
 
-onMounted(() => {
-  selectedChannel.value = typeof route.query.channel === "string" ? route.query.channel : "";
-  fetchDiscover(false);
-  loadHomeRows();
-});
+watch(() => route.query.channel, syncChannel);
+onMounted(syncChannel);
 </script>
 
 <style scoped lang="scss">
@@ -556,13 +524,13 @@ onMounted(() => {
   position: relative;
   width: 100%;
   min-height: 500px;
-  height: 60vh;
-  max-height: 640px;
+  height: 62vh;
+  max-height: 660px;
   overflow: hidden;
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  padding: 104px 4% 64px;
+  padding: 104px 4% 68px;
   background: #0b0b0b;
 }
 
@@ -625,7 +593,7 @@ onMounted(() => {
 
 .billboard-title {
   margin: 0;
-  font-size: clamp(32px, 4vw, 52px);
+  font-size: clamp(32px, 4vw, 54px);
   font-weight: 800;
   line-height: 1.08;
   letter-spacing: -0.02em;
@@ -743,18 +711,26 @@ onMounted(() => {
 .nf-content {
   position: relative;
   z-index: 4;
-  margin-top: -22px;
+  margin-top: -24px;
   padding: 0 4%;
-  display: flex;
-  flex-direction: column;
-  gap: 32px;
+
+  &.no-hero {
+    margin-top: 0;
+    padding-top: 96px;
+  }
 }
 
-/* Netflix Horizontal Rows */
+.channel-page {
+  padding: 92px 4% 0;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
 .nf-rows {
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: 32px;
 }
 
 .nf-row {
@@ -798,7 +774,7 @@ onMounted(() => {
 }
 
 .row-tile {
-  flex: 0 0 162px;
+  flex: 0 0 168px;
   scroll-snap-align: start;
   cursor: pointer;
   border-radius: 4px;
@@ -815,6 +791,25 @@ onMounted(() => {
       opacity: 1;
     }
   }
+}
+
+.rows-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.row-skel-group {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.row-skel-title {
+  width: 140px;
+  height: 22px;
+  border-radius: 4px;
+  background: #222222;
 }
 
 /* Netflix Dark Multi-Dimensional Filter Panel */
@@ -843,10 +838,10 @@ onMounted(() => {
   align-items: baseline;
   gap: 12px;
 
-  h2 {
+  h1 {
     margin: 0;
-    font-size: 19px;
-    font-weight: 700;
+    font-size: 24px;
+    font-weight: 800;
     color: #ffffff;
   }
 }
@@ -939,7 +934,6 @@ onMounted(() => {
   }
 }
 
-/* Poster Grid */
 .poster-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(172px, 1fr));
@@ -1121,6 +1115,9 @@ onMounted(() => {
   .nf-content {
     margin-top: 0;
     padding: 0 16px;
+  }
+  .channel-page {
+    padding: 116px 16px 0;
   }
   .filter-row {
     grid-template-columns: 1fr;

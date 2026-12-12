@@ -35,19 +35,17 @@ WORKDIR /app
 # 创建配置、数据、BaiduPCS 配置及下载挂载目录
 RUN mkdir -p /app/config /app/data /app/pcs-config /downloads/movies /downloads/concerts
 
-# 复制前端构建产物到 Nginx
-COPY --from=frontend-build /app/dist /usr/share/nginx/html
+# 复制后端依赖清单并优先安装（缓存层，改代码不重装）
+COPY --from=backend-build /app/package*.json /app/
+RUN npm install --omit=dev --registry=https://registry.npmmirror.com
 
-# 复制 Nginx 配置文件
+# 复制前端构建产物与 Nginx 配置
+COPY --from=frontend-build /app/dist /usr/share/nginx/html
 COPY nginx.conf /etc/nginx/nginx.conf
 
-# 复制后端构建产物到生产环境镜像
-COPY --from=backend-build /app/package*.json /app/
+# 复制后端构建产物
 COPY --from=backend-build /app/dist /app/dist
 COPY --from=backend-build /app/.env.example /app/.env.example
-
-# 安装生产环境依赖
-RUN npm install --omit=dev --registry=https://registry.npmmirror.com
 
 VOLUME ["/app/config", "/app/data", "/app/pcs-config", "/downloads/movies", "/downloads/concerts"]
 
