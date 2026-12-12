@@ -48,17 +48,23 @@ export class BaiduPanController extends BaseController {
 
   async download(req: Request, res: Response): Promise<void> {
     await this.handleRequest(req, res, async () => {
-      const { url, pwd, title, canonicalName, fsIds, library, download } = req.body || {};
+      const { url, pwd, title, canonicalName, fsIds, library, category, fileNames, download } = req.body || {};
       if (!url) {
         throw new Error("缺少百度网盘分享链接 url");
       }
+      const normalizedLib =
+        library === "movies" || library === "tv" || library === "concerts" || library === "auto"
+          ? (library as LibraryKey | "auto")
+          : "auto";
       const data = await this.baiduPanService.startTransferAndDownload({
         url: String(url),
         pwd: pwd ? String(pwd) : undefined,
         title: title ? String(title) : undefined,
         canonicalName: canonicalName ? String(canonicalName) : undefined,
         fsIds: Array.isArray(fsIds) ? fsIds.map(String) : undefined,
-        library: (library as LibraryKey) || "movies",
+        library: normalizedLib,
+        category: category ? String(category) : undefined,
+        fileNames: Array.isArray(fileNames) ? fileNames.map(String) : undefined,
         download: download !== false,
       });
       return { data };

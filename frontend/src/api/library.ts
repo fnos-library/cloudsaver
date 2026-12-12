@@ -14,7 +14,7 @@ export interface LocalLibraryJellyfinMatch {
 export interface LocalLibraryEntry {
   id: string;
   name: string;
-  library: "movies" | "concerts" | string;
+  library: "movies" | "tv" | "concerts" | string;
   isDir: boolean;
   sizeBytes: number;
   sizeGB: number;

@@ -40,6 +40,87 @@ export interface EpisodeInfo {
   key: string;
 }
 
+export type MediaLibraryTarget = "movies" | "tv" | "concerts";
+
+const CONCERT_PATTERN = /(?:演唱会|巡回|巡演|音乐会|独唱会|live\s*tour|concert|unplugged|mtv)/i;
+const TV_TITLE_PATTERN =
+  /(?:第\s*\d+\s*[季部集话話]|全\s*\d+\s*[集话話]|更新至|更至|连载|国漫|日漫|番剧|美剧|韩剧|日剧|国产剧|英剧|泰剧|港剧|台剧|动漫|电视剧|剧集|综艺|season\s*\d+|\bS\d{1,2}\b|\bEP?\d{1,3}\b)/i;
+
+export function detectMediaLibrary(opts: {
+  title?: string;
+  category?: string;
+  fileNames?: string[];
+  videoCount?: number;
+}): { library: MediaLibraryTarget; reason: string } {
+  const title = (opts.title || "").trim();
+  const category = (opts.category || "").trim();
+  const fileNames = (opts.fileNames || []).filter(Boolean);
+
+  if (
+    /演唱会|音乐/i.test(category) ||
+    CONCERT_PATTERN.test(title) ||
+    fileNames.some((n) => CONCERT_PATTERN.test(n))
+  ) {
+    return { library: "concerts", reason: "匹配演唱会/音乐现场特征" };
+  }
+
+  const videoFiles = fileNames.filter((n) => {
+    const ext = path.extname(n).toLowerCase();
+    return VIDEO_EXTENSIONS.has(ext);
+  });
+  const effectiveVideoCount = Math.max(videoFiles.length, opts.videoCount || 0);
+  const hasEpisodeFile = fileNames.some(
+    (n) => Boolean(parseEpisodeInfo(n)) || /(?:season\s*\d+|第\s*\d+\s*季|全\s*\d+\s*[集话話])/i.test(n)
+  );
+
+  if (hasEpisodeFile) {
+    return { library: "tv", reason: "检测到分集命名文件" };
+  }
+  if (effectiveVideoCount >= 2) {
+    return { library: "tv", reason: `检测到多集视频（${effectiveVideoCount} 个）` };
+  }
+  if (/电视剧|剧集|动漫|番剧|综艺|纪录片/i.test(category)) {
+    return { library: "tv", reason: `来自「${category}」频道` };
+  }
+  if (TV_TITLE_PATTERN.test(title)) {
+    return { library: "tv", reason: "片名含剧集/季数特征" };
+  }
+  if (/电影/i.test(category)) {
+    return { library: "movies", reason: "来自「电影」频道" };
+  }
+  return { library: "movies", reason: "默认归入电影库" };
+}
+
+export function collectVideoFileNames(paths: string[]): string[] {
+  const results: string[] = [];
+  const stack = [...paths];
+  while (stack.length > 0) {
+    const cur = stack.pop()!;
+    let st: fs.Stats;
+    try {
+      st = fs.lstatSync(cur);
+    } catch {
+      continue;
+    }
+    if (st.isSymbolicLink()) continue;
+    if (st.isDirectory()) {
+      try {
+        for (const entry of fs.readdirSync(cur)) {
+          stack.push(path.join(cur, entry));
+        }
+      } catch {
+        // ignore
+      }
+    } else if (st.isFile()) {
+      const ext = path.extname(cur).toLowerCase();
+      if (VIDEO_EXTENSIONS.has(ext)) {
+        results.push(path.basename(cur));
+      }
+    }
+  }
+  return results;
+}
+
 export function pad2(n: number): string {
   return String(n).padStart(2, "0");
 }

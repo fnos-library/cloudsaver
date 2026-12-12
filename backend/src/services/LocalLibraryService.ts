@@ -102,14 +102,15 @@ export class LocalLibraryService {
   private getLibraryDirs(): Array<{ key: LibraryKey; dir: string }> {
     return [
       { key: "movies", dir: process.env.DOWNLOAD_MOVIES_DIR || "/downloads/movies" },
+      { key: "tv", dir: process.env.DOWNLOAD_TV_DIR || "/downloads/tv" },
       { key: "concerts", dir: process.env.DOWNLOAD_CONCERTS_DIR || "/downloads/concerts" },
     ];
   }
 
   private getDirForLibrary(library: LibraryKey): string {
-    return library === "concerts"
-      ? process.env.DOWNLOAD_CONCERTS_DIR || "/downloads/concerts"
-      : process.env.DOWNLOAD_MOVIES_DIR || "/downloads/movies";
+    if (library === "tv") return process.env.DOWNLOAD_TV_DIR || "/downloads/tv";
+    if (library === "concerts") return process.env.DOWNLOAD_CONCERTS_DIR || "/downloads/concerts";
+    return process.env.DOWNLOAD_MOVIES_DIR || "/downloads/movies";
   }
 
   private findJellyfinMatch(
@@ -215,8 +216,8 @@ export class LocalLibraryService {
     library: string,
     name: string
   ): Promise<{ ok: boolean; library: LibraryKey; deleted: string }> {
-    if (library !== "movies" && library !== "concerts") {
-      throw new Error("无效的媒体库参数 library（仅支持 movies / concerts）");
+    if (library !== "movies" && library !== "tv" && library !== "concerts") {
+      throw new Error("无效的媒体库参数 library（仅支持 movies / tv / concerts）");
     }
     const cleanName = String(name || "").trim();
     if (

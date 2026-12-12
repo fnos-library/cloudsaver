@@ -8,6 +8,7 @@ import {
   prepareStagedEntries,
   resolveUniqueDest,
   removeAdJunkInDir,
+  detectMediaLibrary,
 } from "../utils/mediaStaging";
 
 function makeTempDir(prefix: string): string {
@@ -138,4 +139,27 @@ test("resolveUniqueDest avoids overwriting existing files and directories", () =
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test("detectMediaLibrary smartly distinguishes movies, tv, and concerts", () => {
+  assert.equal(
+    detectMediaLibrary({ title: "沙丘2 (2024)", fileNames: ["Dune.Part.Two.2024.2160p.mkv"] }).library,
+    "movies"
+  );
+  assert.equal(
+    detectMediaLibrary({ title: "繁花", fileNames: ["繁花.S01E01.mkv", "繁花.S01E02.mkv"] }).library,
+    "tv"
+  );
+  assert.equal(
+    detectMediaLibrary({ title: "凡人修仙传", category: "动漫", fileNames: ["第01集.mp4"] }).library,
+    "tv"
+  );
+  assert.equal(
+    detectMediaLibrary({ title: "周杰伦嘉年华世界巡回演唱会 4K", fileNames: ["jay.mkv"] }).library,
+    "concerts"
+  );
+  assert.equal(
+    detectMediaLibrary({ title: "狂飙 全39集", fileNames: ["狂飙"] }).library,
+    "tv"
+  );
 });

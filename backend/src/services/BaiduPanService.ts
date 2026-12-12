@@ -9,7 +9,12 @@ import { TYPES } from "../core/types";
 import { JellyfinService } from "./JellyfinService";
 import { NotifyService } from "./NotifyService";
 import { logger } from "../utils/logger";
-import { prepareStagedEntries, resolveUniqueDest } from "../utils/mediaStaging";
+import {
+  prepareStagedEntries,
+  resolveUniqueDest,
+  detectMediaLibrary,
+  collectVideoFileNames,
+} from "../utils/mediaStaging";
 
 const execFileAsync = promisify(execFile);
 
@@ -67,7 +72,7 @@ export interface UserPreferences {
   nightWindowEnd: string;
 }
 
-export type LibraryKey = "movies" | "concerts";
+export type LibraryKey = "movies" | "tv" | "concerts";
 
 export interface DownloadTask {
   id: string;
@@ -79,6 +84,8 @@ export interface DownloadTask {
   fsIds?: string[];
   remotePaths: string[];
   library: LibraryKey;
+  autoDetectLibrary?: boolean;
+  category?: string;
   saveToDir: string;
   download: boolean;
   status: "queued" | "transferring" | "downloading" | "completed" | "failed" | "cancelled";
@@ -245,8 +252,13 @@ export class BaiduPanService {
     return [
       {
         key: "movies",
-        label: "影视",
+        label: "电影",
         dir: process.env.DOWNLOAD_MOVIES_DIR || "/downloads/movies",
+      },
+      {
+        key: "tv",
+        label: "电视剧",
+        dir: process.env.DOWNLOAD_TV_DIR || "/downloads/tv",
       },
       {
         key: "concerts",
@@ -1109,10 +1121,21 @@ export class BaiduPanService {
     title?: string;
     canonicalName?: string;
     fsIds?: string[];
-    library?: LibraryKey;
+    library?: LibraryKey | "auto";
+    category?: string;
+    fileNames?: string[];
     download?: boolean;
   }): Promise<DownloadTask> {
-    const library: LibraryKey = opts.library === "concerts" ? "concerts" : "movies";
+    const isExplicitLibrary =
+      opts.library === "movies" || opts.library === "tv" || opts.library === "concerts";
+    const detected = isExplicitLibrary
+      ? { library: opts.library as LibraryKey, reason: "手动指定" }
+      : detectMediaLibrary({
+          title: opts.canonicalName || opts.title,
+          category: opts.category,
+          fileNames: opts.fileNames,
+        });
+    const library: LibraryKey = detected.library;
     const saveToDir = this.getLibraryDir(library);
     const doDownload = opts.download !== false;
     const now = new Date().toISOString();
@@ -1124,6 +1147,7 @@ export class BaiduPanService {
         : undefined;
 
     const waitingNight = this.preferences.nightWindowEnabled && !this.isWithinNightWindow();
+    const libLabel = this.getLibraries().find((l) => l.key === library)?.label || library;
     const task: DownloadTask = {
       id: crypto.randomUUID(),
       title: opts.title || "百度网盘资源",
@@ -1134,6 +1158,8 @@ export class BaiduPanService {
       fsIds: cleanFsIds && cleanFsIds.length > 0 ? cleanFsIds : undefined,
       remotePaths: [],
       library,
+      autoDetectLibrary: !isExplicitLibrary,
+      category: opts.category ? String(opts.category).trim() : undefined,
       saveToDir,
       download: doDownload,
       status: "queued",
@@ -1143,8 +1169,8 @@ export class BaiduPanService {
       totalSize: "",
       message: waitingNight
         ? `等待夜间下载窗口 (${this.preferences.nightWindowStart} - ${this.preferences.nightWindowEnd})...`
-        : "已加入下载队列，等待执行...",
-      logs: [`[${new Date().toLocaleTimeString()}] 已加入下载队列`],
+        : `已加入下载队列（目标：${libLabel}）...`,
+      logs: [`[${new Date().toLocaleTimeString()}] 已加入下载队列，目标库：${libLabel}（${detected.reason}）`],
       createdAt: now,
       updatedAt: now,
     };
@@ -1358,6 +1384,23 @@ export class BaiduPanService {
         hasExplicitCanonicalName: task.hasExplicitCanonicalName,
         onLog: (msg) => this.appendLog(task, msg),
       });
+
+      // 2.5 若开启智能识别，依据实际落盘视频文件二次确认目标媒体库（电影 / 电视剧 / 演唱会）
+      if (task.autoDetectLibrary) {
+        const stagedVideos = collectVideoFileNames(stagedEntries);
+        const refined = detectMediaLibrary({
+          title: task.canonicalName || task.title,
+          category: task.category,
+          fileNames: stagedVideos,
+          videoCount: stagedVideos.length,
+        });
+        if (refined.library !== task.library) {
+          task.library = refined.library;
+          task.saveToDir = this.getLibraryDir(refined.library);
+          const nextLabel = this.getLibraries().find((l) => l.key === refined.library)?.label || refined.library;
+          this.appendLog(task, `智能校正目标媒体库 -> ${nextLabel}（${refined.reason}）`);
+        }
+      }
 
       // 3. 修正文件归属与权限
       await this.fixDownloadedPermissions(stagedEntries, task);

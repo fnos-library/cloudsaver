@@ -269,8 +269,24 @@
         </div>
 
         <div class="modal-group">
-          <label class="modal-label">目标媒体库</label>
+          <label class="modal-label">
+            目标媒体库
+            <span v-if="targetLibrary === 'auto' && doDownload" style="color: #46d369; font-weight: 500; margin-left: 8px">
+              智能识别 → {{ detectedLibraryLabel }}
+            </span>
+          </label>
           <div class="lib-options">
+            <button
+              type="button"
+              class="lib-opt"
+              :class="{ active: targetLibrary === 'auto' && doDownload }"
+              @click="
+                targetLibrary = 'auto';
+                doDownload = true;
+              "
+            >
+              智能识别 ({{ detectedLibraryLabel }})
+            </button>
             <button
               type="button"
               class="lib-opt"
@@ -280,7 +296,18 @@
                 doDownload = true;
               "
             >
-              影视 (/vol1/1000/影视/影视)
+              电影
+            </button>
+            <button
+              type="button"
+              class="lib-opt"
+              :class="{ active: targetLibrary === 'tv' && doDownload }"
+              @click="
+                targetLibrary = 'tv';
+                doDownload = true;
+              "
+            >
+              电视剧
             </button>
             <button
               type="button"
@@ -291,7 +318,7 @@
                 doDownload = true;
               "
             >
-              演唱会 (/vol1/1000/影视/演唱会)
+              演唱会
             </button>
             <button
               type="button"
@@ -299,7 +326,7 @@
               :class="{ active: !doDownload }"
               @click="doDownload = false"
             >
-              仅转存到百度网盘
+              仅转存网盘
             </button>
           </div>
         </div>
@@ -488,8 +515,40 @@ let searchSeq = 0;
 const modalVisible = ref(false);
 const selectedItem = ref<BaiduResourceCard | null>(null);
 const canonicalName = ref("");
-const targetLibrary = ref<"movies" | "concerts">("movies");
+const targetLibrary = ref<"auto" | "movies" | "tv" | "concerts">("auto");
 const doDownload = ref(true);
+
+const detectedLibrary = computed<"movies" | "tv" | "concerts">(() => {
+  const title = (canonicalName.value || selectedItem.value?.title || "").trim();
+  const cat = typeof route.query.category === "string" ? route.query.category : "";
+  const chosen = shareFiles.value.filter((f) => selectedFsIds.value.includes(f.fs_id));
+  const names = (chosen.length > 0 ? chosen : shareFiles.value).map((f) => f.server_filename || "");
+
+  if (
+    /演唱会|音乐/i.test(cat) ||
+    /(?:演唱会|巡回|巡演|音乐会|live\s*tour|concert)/i.test(title) ||
+    names.some((n) => /(?:演唱会|巡回|巡演|concert)/i.test(n))
+  ) {
+    return "concerts";
+  }
+
+  const videoCount = names.filter((n) => /\.(mp4|mkv|avi|mov|wmv|flv|ts|m2ts|rmvb|webm)$/i.test(n)).length;
+  const hasEp = names.some((n) =>
+    /(?:S\d{1,2}\s*[._-]?\s*E\d{1,3}|第\s*\d{1,3}\s*[季集话話]|(?:^|[\s._\-\[\(【])(?:EP|E)\s*\d{1,3}(?:$|[\s._\-\]\)】])|season\s*\d+)/i.test(n)
+  );
+  if (hasEp || videoCount >= 2) return "tv";
+  if (/电视剧|剧集|动漫|番剧|综艺|纪录片/i.test(cat)) return "tv";
+  if (/(?:第\s*\d+\s*[季部集话]|全\s*\d+\s*[集话]|更新至|连载|国漫|日漫|番剧|美剧|韩剧|日剧|国产剧|season\s*\d+|\bS\d{1,2}\b)/i.test(title)) {
+    return "tv";
+  }
+  return "movies";
+});
+
+const detectedLibraryLabel = computed(() => {
+  if (detectedLibrary.value === "tv") return "电视剧";
+  if (detectedLibrary.value === "concerts") return "演唱会";
+  return "电影";
+});
 const inspectLoading = ref(false);
 const inspectError = ref("");
 const shareFiles = ref<BaiduShareFile[]>([]);
@@ -845,7 +904,7 @@ const loadShareDir = async (dirPath = "/") => {
 const openDownloadModal = async (item: BaiduResourceCard) => {
   selectedItem.value = item;
   canonicalName.value = currentQuery.value || item.title;
-  targetLibrary.value = /演唱会|concert/i.test(item.title) ? "concerts" : "movies";
+  targetLibrary.value = "auto";
   doDownload.value = true;
   currentDir.value = "/";
   modalVisible.value = true;
@@ -870,6 +929,10 @@ const confirmDownload = async () => {
   submitting.value = true;
   try {
     const cleanCanonical = canonicalName.value.trim() || currentQuery.value || selectedItem.value.title;
+    const chosenNames = shareFiles.value
+      .filter((f) => selectedFsIds.value.includes(f.fs_id))
+      .map((f) => f.server_filename)
+      .filter(Boolean);
     await baiduApi.startDownload({
       url: selectedItem.value.url,
       pwd: selectedItem.value.pwd,
@@ -877,6 +940,8 @@ const confirmDownload = async () => {
       canonicalName: cleanCanonical,
       fsIds: selectedFsIds.value,
       library: targetLibrary.value,
+      category: typeof route.query.category === "string" ? route.query.category : undefined,
+      fileNames: chosenNames,
       download: doDownload.value,
     });
     modalVisible.value = false;
