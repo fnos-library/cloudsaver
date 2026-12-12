@@ -152,7 +152,7 @@ test("detectMediaLibrary smartly distinguishes movies, tv, and concerts", () => 
   );
   assert.equal(
     detectMediaLibrary({ title: "凡人修仙传", category: "动漫", fileNames: ["第01集.mp4"] }).library,
-    "tv"
+    "anime"
   );
   assert.equal(
     detectMediaLibrary({ title: "周杰伦嘉年华世界巡回演唱会 4K", fileNames: ["jay.mkv"] }).library,

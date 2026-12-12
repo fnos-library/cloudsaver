@@ -73,7 +73,7 @@ export interface BaiduDownloadTask {
   pwd: string;
   fsIds?: string[];
   remotePaths: string[];
-  library: "movies" | "tv" | "concerts";
+  library: "movies" | "tv" | "anime" | "concerts";
   saveToDir: string;
   download: boolean;
   status: "queued" | "transferring" | "downloading" | "completed" | "failed" | "cancelled";
@@ -113,7 +113,7 @@ export const baiduApi = {
     title?: string;
     canonicalName?: string;
     fsIds?: string[];
-    library?: "movies" | "tv" | "concerts" | "auto";
+    library?: "movies" | "tv" | "anime" | "concerts" | "auto";
     category?: string;
     fileNames?: string[];
     download?: boolean;

@@ -53,7 +53,11 @@ export class BaiduPanController extends BaseController {
         throw new Error("缺少百度网盘分享链接 url");
       }
       const normalizedLib =
-        library === "movies" || library === "tv" || library === "concerts" || library === "auto"
+        library === "movies" ||
+        library === "tv" ||
+        library === "anime" ||
+        library === "concerts" ||
+        library === "auto"
           ? (library as LibraryKey | "auto")
           : "auto";
       const data = await this.baiduPanService.startTransferAndDownload({

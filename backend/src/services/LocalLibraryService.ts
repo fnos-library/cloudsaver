@@ -103,12 +103,14 @@ export class LocalLibraryService {
     return [
       { key: "movies", dir: process.env.DOWNLOAD_MOVIES_DIR || "/downloads/movies" },
       { key: "tv", dir: process.env.DOWNLOAD_TV_DIR || "/downloads/tv" },
+      { key: "anime", dir: process.env.DOWNLOAD_ANIME_DIR || "/downloads/anime" },
       { key: "concerts", dir: process.env.DOWNLOAD_CONCERTS_DIR || "/downloads/concerts" },
     ];
   }
 
   private getDirForLibrary(library: LibraryKey): string {
     if (library === "tv") return process.env.DOWNLOAD_TV_DIR || "/downloads/tv";
+    if (library === "anime") return process.env.DOWNLOAD_ANIME_DIR || "/downloads/anime";
     if (library === "concerts") return process.env.DOWNLOAD_CONCERTS_DIR || "/downloads/concerts";
     return process.env.DOWNLOAD_MOVIES_DIR || "/downloads/movies";
   }
@@ -216,8 +218,8 @@ export class LocalLibraryService {
     library: string,
     name: string
   ): Promise<{ ok: boolean; library: LibraryKey; deleted: string }> {
-    if (library !== "movies" && library !== "tv" && library !== "concerts") {
-      throw new Error("无效的媒体库参数 library（仅支持 movies / tv / concerts）");
+    if (library !== "movies" && library !== "tv" && library !== "anime" && library !== "concerts") {
+      throw new Error("无效的媒体库参数 library（仅支持 movies / tv / anime / concerts）");
     }
     const cleanName = String(name || "").trim();
     if (

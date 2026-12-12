@@ -187,13 +187,18 @@ export class WatchlistService {
     const now = new Date().toISOString();
     const norm = cleanTitle.toLowerCase();
     const resolvedLibrary: LibraryKey | undefined =
-      input.library === "concerts" || input.library === "tv" || input.library === "movies"
+      input.library === "concerts" ||
+      input.library === "tv" ||
+      input.library === "anime" ||
+      input.library === "movies"
         ? input.library
         : /演唱会|音乐/i.test(input.type || "")
           ? "concerts"
-          : /电视剧|剧集|动漫|番剧|综艺/i.test(input.type || "")
-            ? "tv"
-            : undefined;
+          : /动漫|动画|番剧/i.test(input.type || "")
+            ? "anime"
+            : /电视剧|剧集|综艺/i.test(input.type || "")
+              ? "tv"
+              : undefined;
 
     const existing = this.items.find((it) => it.title.trim().toLowerCase() === norm);
     if (existing) {
@@ -395,13 +400,18 @@ export class WatchlistService {
           item.status = "watching";
         } else {
           const targetLibrary: LibraryKey | "auto" =
-            item.library === "concerts" || item.library === "tv" || item.library === "movies"
+            item.library === "concerts" ||
+            item.library === "tv" ||
+            item.library === "anime" ||
+            item.library === "movies"
               ? item.library
               : /演唱会|音乐/i.test(item.type || "")
                 ? "concerts"
-                : /电视剧|剧集|动漫|番剧|综艺/i.test(item.type || "")
-                  ? "tv"
-                  : "auto";
+                : /动漫|动画|番剧/i.test(item.type || "")
+                  ? "anime"
+                  : /电视剧|剧集|综艺/i.test(item.type || "")
+                    ? "tv"
+                    : "auto";
           const task = await this.baiduPanService.startTransferAndDownload({
             url: winnerUrl,
             pwd: winner.pwd || undefined,

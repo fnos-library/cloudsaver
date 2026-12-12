@@ -40,11 +40,12 @@ export interface EpisodeInfo {
   key: string;
 }
 
-export type MediaLibraryTarget = "movies" | "tv" | "concerts";
+export type MediaLibraryTarget = "movies" | "tv" | "anime" | "concerts";
 
 const CONCERT_PATTERN = /(?:演唱会|巡回|巡演|音乐会|独唱会|live\s*tour|concert|unplugged|mtv)/i;
+const ANIME_PATTERN = /(?:动漫|国漫|日漫|番剧|新番|动画片|里番|\bOVA\b|\bOAD\b|\banime\b)/i;
 const TV_TITLE_PATTERN =
-  /(?:第\s*\d+\s*[季部集话話]|全\s*\d+\s*[集话話]|更新至|更至|连载|国漫|日漫|番剧|美剧|韩剧|日剧|国产剧|英剧|泰剧|港剧|台剧|动漫|电视剧|剧集|综艺|season\s*\d+|\bS\d{1,2}\b|\bEP?\d{1,3}\b)/i;
+  /(?:第\s*\d+\s*[季部集话話]|全\s*\d+\s*[集话話]|更新至|更至|连载|美剧|韩剧|日剧|国产剧|英剧|泰剧|港剧|台剧|电视剧|剧集|综艺|season\s*\d+|\bS\d{1,2}\b|\bEP?\d{1,3}\b)/i;
 
 export function detectMediaLibrary(opts: {
   title?: string;
@@ -64,6 +65,14 @@ export function detectMediaLibrary(opts: {
     return { library: "concerts", reason: "匹配演唱会/音乐现场特征" };
   }
 
+  if (
+    /动漫|动画|番剧/i.test(category) ||
+    ANIME_PATTERN.test(title) ||
+    fileNames.some((n) => ANIME_PATTERN.test(n))
+  ) {
+    return { library: "anime", reason: category ? `来自「${category}」频道` : "匹配动漫/番剧特征" };
+  }
+
   const videoFiles = fileNames.filter((n) => {
     const ext = path.extname(n).toLowerCase();
     return VIDEO_EXTENSIONS.has(ext);
@@ -79,7 +88,7 @@ export function detectMediaLibrary(opts: {
   if (effectiveVideoCount >= 2) {
     return { library: "tv", reason: `检测到多集视频（${effectiveVideoCount} 个）` };
   }
-  if (/电视剧|剧集|动漫|番剧|综艺|纪录片/i.test(category)) {
+  if (/电视剧|剧集|综艺|纪录片/i.test(category)) {
     return { library: "tv", reason: `来自「${category}」频道` };
   }
   if (TV_TITLE_PATTERN.test(title)) {

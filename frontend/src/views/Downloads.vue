@@ -100,7 +100,7 @@
         </div>
 
         <div class="task-meta">
-          <span>目标库: {{ task.library === "concerts" ? "演唱会" : task.library === "tv" ? "电视剧" : "电影" }} ({{ task.saveToDir }})</span>
+          <span>目标库: {{ task.library === "concerts" ? "演唱会" : task.library === "anime" ? "动漫" : task.library === "tv" ? "电视剧" : "电影" }} ({{ task.saveToDir }})</span>
           <span v-if="task.speed" class="speed">{{ task.speed }}</span>
           <span v-if="task.downloaded && task.totalSize">{{ task.downloaded }} / {{ task.totalSize }}</span>
         </div>

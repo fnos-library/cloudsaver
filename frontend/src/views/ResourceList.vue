@@ -312,6 +312,17 @@
             <button
               type="button"
               class="lib-opt"
+              :class="{ active: targetLibrary === 'anime' && doDownload }"
+              @click="
+                targetLibrary = 'anime';
+                doDownload = true;
+              "
+            >
+              动漫
+            </button>
+            <button
+              type="button"
+              class="lib-opt"
               :class="{ active: targetLibrary === 'concerts' && doDownload }"
               @click="
                 targetLibrary = 'concerts';
@@ -515,10 +526,10 @@ let searchSeq = 0;
 const modalVisible = ref(false);
 const selectedItem = ref<BaiduResourceCard | null>(null);
 const canonicalName = ref("");
-const targetLibrary = ref<"auto" | "movies" | "tv" | "concerts">("auto");
+const targetLibrary = ref<"auto" | "movies" | "tv" | "anime" | "concerts">("auto");
 const doDownload = ref(true);
 
-const detectedLibrary = computed<"movies" | "tv" | "concerts">(() => {
+const detectedLibrary = computed<"movies" | "tv" | "anime" | "concerts">(() => {
   const title = (canonicalName.value || selectedItem.value?.title || "").trim();
   const cat = typeof route.query.category === "string" ? route.query.category : "";
   const chosen = shareFiles.value.filter((f) => selectedFsIds.value.includes(f.fs_id));
@@ -532,19 +543,28 @@ const detectedLibrary = computed<"movies" | "tv" | "concerts">(() => {
     return "concerts";
   }
 
+  if (
+    /动漫|动画|番剧/i.test(cat) ||
+    /(?:动漫|国漫|日漫|番剧|新番|\bOVA\b|\bOAD\b|\banime\b)/i.test(title) ||
+    names.some((n) => /(?:动漫|国漫|日漫|番剧|\bOVA\b|\bOAD\b|\banime\b)/i.test(n))
+  ) {
+    return "anime";
+  }
+
   const videoCount = names.filter((n) => /\.(mp4|mkv|avi|mov|wmv|flv|ts|m2ts|rmvb|webm)$/i.test(n)).length;
   const hasEp = names.some((n) =>
     /(?:S\d{1,2}\s*[._-]?\s*E\d{1,3}|第\s*\d{1,3}\s*[季集话話]|(?:^|[\s._\-\[\(【])(?:EP|E)\s*\d{1,3}(?:$|[\s._\-\]\)】])|season\s*\d+)/i.test(n)
   );
   if (hasEp || videoCount >= 2) return "tv";
-  if (/电视剧|剧集|动漫|番剧|综艺|纪录片/i.test(cat)) return "tv";
-  if (/(?:第\s*\d+\s*[季部集话]|全\s*\d+\s*[集话]|更新至|连载|国漫|日漫|番剧|美剧|韩剧|日剧|国产剧|season\s*\d+|\bS\d{1,2}\b)/i.test(title)) {
+  if (/电视剧|剧集|综艺|纪录片/i.test(cat)) return "tv";
+  if (/(?:第\s*\d+\s*[季部集话]|全\s*\d+\s*[集话]|更新至|连载|美剧|韩剧|日剧|国产剧|season\s*\d+|\bS\d{1,2}\b)/i.test(title)) {
     return "tv";
   }
   return "movies";
 });
 
 const detectedLibraryLabel = computed(() => {
+  if (detectedLibrary.value === "anime") return "动漫";
   if (detectedLibrary.value === "tv") return "电视剧";
   if (detectedLibrary.value === "concerts") return "演唱会";
   return "电影";

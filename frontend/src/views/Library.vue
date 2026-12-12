@@ -3,7 +3,7 @@
     <div class="page-head">
       <div>
         <h1>NAS 本地片库管理</h1>
-        <p>扫描 /downloads/movies、/downloads/tv 与 /downloads/concerts，识别已看完影片与疑似重复版本，一键安全释放空间</p>
+        <p>扫描 /downloads/movies、/downloads/tv、/downloads/anime 与 /downloads/concerts，识别已看完影片与疑似重复版本，一键安全释放空间</p>
       </div>
       <button type="button" class="btn-outline" :disabled="loading" @click="loadEntries">
         {{ loading ? "扫描中..." : "重新扫描" }}
@@ -67,7 +67,7 @@
         <div class="entry-main">
           <div class="entry-title-line">
             <span class="lib-tag" :class="entry.library">
-              {{ entry.library === "concerts" ? "演唱会" : entry.library === "tv" ? "电视剧" : "电影" }}
+              {{ entry.library === "concerts" ? "演唱会" : entry.library === "anime" ? "动漫" : entry.library === "tv" ? "电视剧" : "电影" }}
             </span>
             <h3 :title="entry.name">{{ entry.name }}</h3>
             <span v-if="entry.jellyfin?.resolution" class="spec-tag">
@@ -120,7 +120,7 @@ import { libraryApi, type LocalLibraryEntry } from "@/api/library";
 import { resolveJellyfinUrl } from "@/api/jellyfin";
 import { useJellyfinStore } from "@/stores/jellyfin";
 
-type FilterKey = "all" | "watched" | "duplicate" | "movies" | "tv" | "concerts";
+type FilterKey = "all" | "watched" | "duplicate" | "movies" | "tv" | "anime" | "concerts";
 
 const jellyfinStore = useJellyfinStore();
 const entries = ref<LocalLibraryEntry[]>([]);
@@ -152,6 +152,11 @@ const filterTabs = computed(() => [
     count: entries.value.filter((e) => e.library === "tv").length,
   },
   {
+    key: "anime" as const,
+    label: "动漫",
+    count: entries.value.filter((e) => e.library === "anime").length,
+  },
+  {
     key: "concerts" as const,
     label: "演唱会",
     count: entries.value.filter((e) => e.library === "concerts").length,
@@ -164,6 +169,7 @@ const displayedEntries = computed(() => {
     if (activeFilter.value === "duplicate") return Boolean(e.isDuplicate);
     if (activeFilter.value === "movies") return e.library === "movies";
     if (activeFilter.value === "tv") return e.library === "tv";
+    if (activeFilter.value === "anime") return e.library === "anime";
     if (activeFilter.value === "concerts") return e.library === "concerts";
     return true;
   });

@@ -72,7 +72,7 @@ export interface UserPreferences {
   nightWindowEnd: string;
 }
 
-export type LibraryKey = "movies" | "tv" | "concerts";
+export type LibraryKey = "movies" | "tv" | "anime" | "concerts";
 
 export interface DownloadTask {
   id: string;
@@ -259,6 +259,11 @@ export class BaiduPanService {
         key: "tv",
         label: "电视剧",
         dir: process.env.DOWNLOAD_TV_DIR || "/downloads/tv",
+      },
+      {
+        key: "anime",
+        label: "动漫",
+        dir: process.env.DOWNLOAD_ANIME_DIR || "/downloads/anime",
       },
       {
         key: "concerts",
@@ -1127,7 +1132,10 @@ export class BaiduPanService {
     download?: boolean;
   }): Promise<DownloadTask> {
     const isExplicitLibrary =
-      opts.library === "movies" || opts.library === "tv" || opts.library === "concerts";
+      opts.library === "movies" ||
+      opts.library === "tv" ||
+      opts.library === "anime" ||
+      opts.library === "concerts";
     const detected = isExplicitLibrary
       ? { library: opts.library as LibraryKey, reason: "手动指定" }
       : detectMediaLibrary({
