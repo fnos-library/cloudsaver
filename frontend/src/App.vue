@@ -113,7 +113,21 @@ body {
 }
 .el-message {
   background: #222222 !important;
-  border-color: rgba(255, 255, 255, 0.14) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
   color: #ffffff !important;
+  padding: 10px 16px !important;
+  border-radius: 6px !important;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6) !important;
+}
+.el-message__icon {
+  width: 16px !important;
+  height: 16px !important;
+  font-size: 16px !important;
+  margin-right: 8px !important;
+  flex-shrink: 0;
+}
+.el-message__content {
+  font-size: 13px !important;
+  line-height: 1.4 !important;
 }
 </style>
