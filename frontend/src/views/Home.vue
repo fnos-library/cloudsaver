@@ -81,6 +81,22 @@
           </button>
         </form>
 
+        <!-- Jellyfin Shortcut -->
+        <a
+          :href="jellyfinUrl"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="nf-jellyfin-btn"
+          title="打开 Jellyfin 媒体库"
+        >
+          <span>Jellyfin</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" stroke-linecap="round" />
+            <polyline points="15 3 21 3 21 9" stroke-linecap="round" stroke-linejoin="round" />
+            <line x1="10" y1="14" x2="21" y2="3" stroke-linecap="round" />
+          </svg>
+        </a>
+
         <!-- Baidu Connection Indicator -->
         <button
           class="nf-status-pill"
@@ -123,6 +139,7 @@ const searchFocused = ref(false);
 const isScrolled = ref(false);
 const baiduOk = ref(false);
 const activeDownloads = ref(0);
+const jellyfinUrl = `${window.location.protocol}//${window.location.hostname}:8096`;
 let statusTimer: number | undefined;
 
 watch(
@@ -338,6 +355,34 @@ onUnmounted(() => {
 
   &:hover {
     color: #ffffff;
+  }
+}
+
+.nf-jellyfin-btn {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  color: #e5e5e5;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  transition: all 0.18s;
+
+  svg {
+    width: 13px;
+    height: 13px;
+  }
+
+  &:hover {
+    background: #ffffff;
+    border-color: #ffffff;
+    color: #000000;
   }
 }
 
