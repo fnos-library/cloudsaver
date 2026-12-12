@@ -51,8 +51,9 @@ router.get("/quark/share-info", (req, res) => quarkController.getShareInfo(req, 
 router.get("/quark/folders", (req, res) => quarkController.getFolderList(req, res));
 router.post("/quark/save", (req, res) => quarkController.saveFile(req, res));
 
-// 获取豆瓣热门列表与海报代理
+// 获取豆瓣热门列表、多维分类探索与海报代理
 router.get("/douban/hot", (req, res) => doubanController.getDoubanHotList(req, res));
+router.get("/douban/discover", (req, res) => doubanController.discover(req, res));
 router.get("/douban/image", (req, res) => doubanController.proxyImage(req, res));
 
 // 百度网盘转存与容器内 BaiduPCS-Go 下载

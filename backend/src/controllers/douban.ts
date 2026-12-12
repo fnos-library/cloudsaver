@@ -22,6 +22,31 @@ export class DoubanController extends BaseController {
     });
   }
 
+  async discover(req: Request, res: Response): Promise<void> {
+    await this.handleRequest(req, res, async () => {
+      const {
+        sort = "U",
+        range = "0,10",
+        tags = "",
+        genres = "",
+        countries = "",
+        year_range = "",
+        start = "0",
+        limit = "30",
+      } = req.query;
+      return await this.doubanService.discover({
+        sort: String(sort),
+        range: String(range),
+        tags: String(tags),
+        genres: String(genres),
+        countries: String(countries),
+        year_range: String(year_range),
+        start: String(start),
+        limit: String(limit),
+      });
+    });
+  }
+
   async proxyImage(req: Request, res: Response): Promise<void> {
     try {
       const url = String(req.query.url || "").trim();

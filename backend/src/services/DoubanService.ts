@@ -6,7 +6,9 @@ interface DoubanSubject {
   rate: string;
   cover: string;
   url: string;
-  is_new: boolean;
+  is_new?: boolean;
+  directors?: string[];
+  casts?: string[];
 }
 
 export class DoubanService {
@@ -48,6 +50,52 @@ export class DoubanService {
       return { data: [] };
     } catch (error) {
       console.error("Error fetching hot list:", error);
+      throw error;
+    }
+  }
+
+  async discover(params: {
+    sort?: string;
+    range?: string;
+    tags?: string;
+    genres?: string;
+    countries?: string;
+    year_range?: string;
+    start?: string;
+    limit?: string;
+  }): Promise<{ data: DoubanSubject[] }> {
+    try {
+      const query: Record<string, string> = {
+        sort: params.sort || "U",
+        range: params.range || "0,10",
+        start: params.start || "0",
+        limit: params.limit || "30",
+      };
+      if (params.tags) query.tags = params.tags;
+      if (params.genres) query.genres = params.genres;
+      if (params.countries) query.countries = params.countries;
+      if (params.year_range) query.year_range = params.year_range;
+
+      const response = await this.api.get("/new_search_subjects", {
+        params: query,
+        headers: {
+          Referer: "https://movie.douban.com/tag/",
+        },
+      });
+      const list = Array.isArray(response.data?.data) ? response.data.data : [];
+      return {
+        data: list.map((it: any) => ({
+          id: String(it.id || ""),
+          title: String(it.title || ""),
+          rate: String(it.rate || ""),
+          cover: String(it.cover || ""),
+          url: String(it.url || ""),
+          directors: Array.isArray(it.directors) ? it.directors : [],
+          casts: Array.isArray(it.casts) ? it.casts : [],
+        })),
+      };
+    } catch (error) {
+      console.error("Error discovering douban subjects:", error);
       throw error;
     }
   }

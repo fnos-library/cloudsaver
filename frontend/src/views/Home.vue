@@ -8,10 +8,31 @@
         <nav class="nf-links">
           <button
             class="nf-link"
-            :class="{ active: route.path === '/douban' }"
-            @click="go('/douban')"
+            :class="{ active: route.path === '/douban' && !route.query.channel }"
+            @click="goChannel('')"
           >
             首页
+          </button>
+          <button
+            class="nf-link"
+            :class="{ active: route.path === '/douban' && route.query.channel === '电影' }"
+            @click="goChannel('电影')"
+          >
+            电影
+          </button>
+          <button
+            class="nf-link"
+            :class="{ active: route.path === '/douban' && route.query.channel === '电视剧' }"
+            @click="goChannel('电视剧')"
+          >
+            电视剧
+          </button>
+          <button
+            class="nf-link"
+            :class="{ active: route.path === '/douban' && route.query.channel === '动漫' }"
+            @click="goChannel('动漫')"
+          >
+            动漫
           </button>
           <button
             class="nf-link"
@@ -119,6 +140,14 @@ const onScroll = () => {
 
 const go = (path: string) => {
   router.push(path);
+};
+
+const goChannel = (channel: string) => {
+  if (!channel) {
+    router.push({ path: "/douban" });
+  } else {
+    router.push({ path: "/douban", query: { channel } });
+  }
 };
 
 const submitSearch = () => {
