@@ -1,196 +1,562 @@
 <template>
-  <div class="pc-home" :class="{ 'is-loading': resourcStore.loading }">
-    <!-- 主布局容器 -->
-    <el-container class="pc-home__container">
-      <!-- 侧边栏 -->
-      <el-aside width="220px" class="pc-home__aside">
-        <aside-menu />
-      </el-aside>
+  <div class="cinema-shell">
+    <!-- Mobile Drawer Backdrop -->
+    <div v-if="mobileMenuOpen" class="mobile-backdrop" @click="mobileMenuOpen = false"></div>
 
-      <!-- 主内容区 -->
-      <el-container class="pc-home__main">
-        <!-- 顶部搜索栏 -->
-        <el-header class="pc-home__header" :class="{ 'is-scrolled': !store.scrollTop }">
-          <search-bar />
-        </el-header>
+    <!-- Left Navigation Sidebar (Jellyseerr style) -->
+    <aside class="cinema-sidebar" :class="{ open: mobileMenuOpen }">
+      <div class="brand" @click="go('/douban')">
+        <div class="brand-mark">CS</div>
+        <div class="brand-text">
+          <span class="brand-name">CloudSaver</span>
+          <span class="brand-badge">BAIDU · NAS</span>
+        </div>
+      </div>
 
-        <!-- 内容区域 -->
-        <el-main class="pc-home__content">
-          <div class="content-wrapper">
-            <router-view v-slot="{ Component }">
-              <transition name="fade" mode="out-in">
-                <component :is="Component" />
-              </transition>
-            </router-view>
+      <nav class="nav-list">
+        <button
+          class="nav-item"
+          :class="{ active: route.path === '/douban' }"
+          @click="go('/douban')"
+        >
+          <span class="nav-icon">🎬</span>
+          <span>发现影视</span>
+        </button>
+
+        <button
+          class="nav-item"
+          :class="{ active: route.path === '/resource' }"
+          @click="go('/resource')"
+        >
+          <span class="nav-icon">🔎</span>
+          <span>百度网盘搜索</span>
+        </button>
+
+        <button
+          class="nav-item"
+          :class="{ active: route.path === '/downloads' }"
+          @click="go('/downloads')"
+        >
+          <span class="nav-icon">⬇️</span>
+          <span>NAS 下载队列</span>
+          <span v-if="activeDownloads > 0" class="nav-pill pulse">{{ activeDownloads }}</span>
+        </button>
+
+        <button
+          class="nav-item"
+          :class="{ active: route.path === '/setting' }"
+          @click="go('/setting')"
+        >
+          <span class="nav-icon">⚙️</span>
+          <span>系统与网盘设置</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="status-card" @click="go('/setting')">
+          <div class="status-row">
+            <span class="status-dot" :class="baiduOk ? 'online' : 'offline'"></span>
+            <span class="status-title">{{ baiduOk ? "百度网盘已连接" : "百度网盘未就绪" }}</span>
           </div>
-        </el-main>
-      </el-container>
-    </el-container>
+          <div class="status-sub">
+            {{ pcsReady ? "容器内 BaiduPCS-Go 就绪" : "BaiduPCS-Go 未就绪" }}
+          </div>
+        </div>
 
-    <!-- 全局加载 -->
-    <div v-if="resourcStore.loading" class="pc-home__loading">
-      <el-icon class="is-loading"><Loading /></el-icon>
-      <span class="loading-text">加载中...</span>
+        <button class="logout-btn" @click="handleLogout">退出登录</button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="cinema-main">
+      <!-- Top Floating Glass Search Bar -->
+      <header class="topbar">
+        <button class="hamburger" aria-label="菜单" @click="mobileMenuOpen = !mobileMenuOpen">
+          ☰
+        </button>
+
+        <form class="search-form" @submit.prevent="submitSearch">
+          <span class="search-icon">🔍</span>
+          <input
+            v-model="keyword"
+            type="text"
+            class="search-input"
+            placeholder="搜索电影、剧集、演唱会（仅展示百度网盘资源）..."
+          />
+          <button v-if="keyword" type="button" class="clear-btn" @click="keyword = ''">✕</button>
+          <button type="submit" class="search-submit">搜索</button>
+        </form>
+
+        <button
+          class="top-dl-btn"
+          :class="{ downloading: activeDownloads > 0 }"
+          @click="go('/downloads')"
+        >
+          <span>⬇</span>
+          <span class="top-dl-label">下载</span>
+          <span v-if="activeDownloads > 0" class="top-dl-count">{{ activeDownloads }}</span>
+        </button>
+      </header>
+
+      <!-- Route Content -->
+      <main class="content-area">
+        <router-view />
+      </main>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { onMounted, onUnmounted } from "vue";
-import { useResourceStore } from "@/stores/resource";
-import { useStore } from "@/stores/index";
-import { useUserSettingStore } from "@/stores/userSetting";
-import { throttle } from "@/utils/index";
-import { Loading } from "@element-plus/icons-vue";
-import "element-plus/es/components/loading/style/css";
-import AsideMenu from "@/components/AsideMenu.vue";
-import SearchBar from "@/components/SearchBar.vue";
+import { ref, onMounted, onUnmounted, watch } from "vue";
+import { useRouter, useRoute } from "vue-router";
+import { STORAGE_KEYS } from "@/constants/storage";
+import { baiduApi } from "@/api/baidu";
 
-// 状态管理
-const resourcStore = useResourceStore();
-const store = useStore();
-const settingStore = useUserSettingStore();
+const router = useRouter();
+const route = useRoute();
 
-// 初始化设置
+const keyword = ref(String(route.query.q || ""));
+const mobileMenuOpen = ref(false);
+const baiduOk = ref(false);
+const pcsReady = ref(false);
+const activeDownloads = ref(0);
+let timer: number | undefined;
+
+watch(
+  () => route.query.q,
+  (val) => {
+    if (typeof val === "string") {
+      keyword.value = val;
+    }
+  }
+);
+
+const go = (path: string) => {
+  mobileMenuOpen.value = false;
+  router.push(path);
+};
+
+const submitSearch = () => {
+  const q = keyword.value.trim();
+  if (!q) return;
+  mobileMenuOpen.value = false;
+  router.push({ path: "/resource", query: { q } });
+};
+
+const fetchStatus = async () => {
+  try {
+    const status = await baiduApi.getStatus();
+    if (status) {
+      baiduOk.value = Boolean(status.cookieValid);
+      pcsReady.value = Boolean(status.pcsReady && status.pcsLoggedIn);
+      activeDownloads.value = Number(status.activeDownloads || 0);
+    }
+  } catch {
+    // ignore transient errors
+  }
+};
+
+const handleLogout = () => {
+  localStorage.removeItem(STORAGE_KEYS.TOKEN);
+  router.push("/login");
+};
+
 onMounted(() => {
-  settingStore.getSettings();
-  window.addEventListener("scroll", handleScroll);
+  fetchStatus();
+  timer = window.setInterval(fetchStatus, 5000);
 });
 
 onUnmounted(() => {
-  window.removeEventListener("scroll", handleScroll);
+  if (timer) window.clearInterval(timer);
 });
-
-// 滚动处理
-const handleScroll = throttle(() => {
-  const scrollTop = window.scrollY;
-  store.setScrollTop(scrollTop <= 50);
-}, 100);
 </script>
 
-<style lang="scss" scoped>
-@import "@/styles/common.scss";
+<style scoped lang="scss">
+.cinema-shell {
+  display: flex;
+  min-height: 100vh;
+  width: 100%;
+  color: var(--cs-text);
+}
 
-.pc-home {
-  position: relative;
-  height: 100vh;
-  background: var(--theme-bg);
-  color: var(--theme-text-primary);
+.cinema-sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 244px;
+  padding: 20px 14px;
+  background: rgba(13, 19, 33, 0.94);
+  backdrop-filter: blur(20px);
+  border-right: 1px solid var(--cs-border);
+  display: flex;
+  flex-direction: column;
+  z-index: 40;
+  transition: transform 0.25s ease;
+}
 
-  // 主容器
-  &__container {
-    height: 100%;
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 10px 20px;
+  cursor: pointer;
+}
+
+.brand-mark {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #e50914 0%, #b91c1c 60%, #6366f1 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 16px;
+  letter-spacing: -0.5px;
+  color: #fff;
+  box-shadow: 0 6px 20px rgba(229, 9, 20, 0.35);
+}
+
+.brand-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.brand-name {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.3px;
+  color: #fff;
+  line-height: 1.15;
+}
+
+.brand-badge {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: #818cf8;
+  margin-top: 2px;
+}
+
+.nav-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+}
+
+.nav-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 14px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--cs-text-secondary);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  text-align: left;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.06);
+    color: #fff;
   }
 
-  // 侧边栏
-  &__aside {
-    background: var(--theme-card-bg);
-    backdrop-filter: var(--theme-blur);
-    border-right: 1px solid rgba(0, 0, 0, 0.1);
-    overflow: hidden;
-    transition: var(--theme-transition);
+  &.active {
+    background: linear-gradient(90deg, rgba(99, 102, 241, 0.28) 0%, rgba(99, 102, 241, 0.1) 100%);
+    color: #fff;
+    box-shadow: inset 3px 0 0 #6366f1;
+  }
+}
 
-    &:hover {
-      box-shadow: var(--theme-shadow);
+.nav-icon {
+  font-size: 16px;
+  width: 20px;
+  text-align: center;
+}
+
+.nav-pill {
+  margin-left: auto;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--cs-red);
+  color: #fff;
+}
+
+.pulse {
+  animation: pulseGlow 1.8s infinite;
+}
+
+@keyframes pulseGlow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(229, 9, 20, 0.55);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(229, 9, 20, 0);
+  }
+}
+
+.sidebar-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--cs-border);
+}
+
+.status-card {
+  padding: 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--cs-border);
+  cursor: pointer;
+  transition: border-color 0.2s;
+
+  &:hover {
+    border-color: var(--cs-border-strong);
+  }
+}
+
+.status-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  &.online {
+    background: var(--cs-emerald);
+    box-shadow: 0 0 10px rgba(16, 185, 129, 0.7);
+  }
+  &.offline {
+    background: var(--cs-amber);
+  }
+}
+
+.status-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #e2e8f0;
+}
+
+.status-sub {
+  font-size: 11px;
+  color: var(--cs-text-muted);
+  margin-top: 4px;
+  padding-left: 16px;
+}
+
+.logout-btn {
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--cs-border);
+  background: transparent;
+  color: var(--cs-text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.18s;
+
+  &:hover {
+    background: rgba(239, 68, 68, 0.12);
+    border-color: rgba(239, 68, 68, 0.35);
+    color: #fca5a5;
+  }
+}
+
+.cinema-main {
+  flex: 1;
+  margin-left: 244px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  height: 68px;
+  padding: 0 28px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: rgba(11, 15, 25, 0.78);
+  backdrop-filter: blur(18px);
+  border-bottom: 1px solid var(--cs-border);
+}
+
+.hamburger {
+  display: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid var(--cs-border);
+  background: rgba(255, 255, 255, 0.05);
+  color: #fff;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.search-form {
+  flex: 1;
+  max-width: 720px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 4px 6px 4px 16px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  transition: all 0.2s;
+
+  &:focus-within {
+    background: rgba(255, 255, 255, 0.09);
+    border-color: rgba(99, 102, 241, 0.65);
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.18);
+  }
+}
+
+.search-icon {
+  font-size: 14px;
+  opacity: 0.7;
+}
+
+.search-input {
+  flex: 1;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #fff;
+  font-size: 14px;
+  min-width: 0;
+
+  &::placeholder {
+    color: var(--cs-text-muted);
+  }
+}
+
+.clear-btn {
+  border: none;
+  background: transparent;
+  color: var(--cs-text-muted);
+  cursor: pointer;
+  padding: 4px 6px;
+  font-size: 13px;
+  &:hover {
+    color: #fff;
+  }
+}
+
+.search-submit {
+  height: 34px;
+  padding: 0 18px;
+  border: none;
+  border-radius: 999px;
+  background: var(--cs-red);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.18s;
+
+  &:hover {
+    background: var(--cs-red-hover);
+  }
+}
+
+.top-dl-btn {
+  margin-left: auto;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--cs-border);
+  background: rgba(255, 255, 255, 0.05);
+  color: #e2e8f0;
+  font-size: 13px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: all 0.18s;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+  }
+
+  &.downloading {
+    border-color: rgba(229, 9, 20, 0.5);
+    background: rgba(229, 9, 20, 0.16);
+    color: #fff;
+  }
+}
+
+.top-dl-count {
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--cs-red);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.content-area {
+  flex: 1;
+  padding: 24px 28px 48px;
+  max-width: 1520px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.mobile-backdrop {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .cinema-sidebar {
+    transform: translateX(-100%);
+    &.open {
+      transform: translateX(0);
     }
   }
-
-  // 主内容区
-  &__main {
-    position: relative;
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    padding: 0;
-    height: 100%;
-  }
-
-  // 顶部搜索栏
-  &__header {
-    position: sticky;
-    top: 0;
-    z-index: 10;
-    height: auto;
-    padding: 16px;
-    background: var(--theme-card-bg);
-    backdrop-filter: var(--theme-blur);
-    border-bottom: 1px solid rgba(0, 0, 0, 0.1);
-    transition: var(--theme-transition);
-
-    &.is-scrolled {
-      padding: 12px;
-      box-shadow: var(--theme-shadow-sm);
-    }
-  }
-
-  // 内容区域
-  &__content {
-    flex: 1;
-    padding: 20px;
-    height: 0;
-
-    .content-wrapper {
-      height: 100%;
-    }
-  }
-
-  // 加载状态
-  &__loading {
-    @include flex-center;
+  .mobile-backdrop {
+    display: block;
     position: fixed;
     inset: 0;
-    z-index: 2000;
-    flex-direction: column;
-    gap: 16px;
-    background: rgba(255, 255, 255, 0.1);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
-    animation: fadeIn 0.3s ease;
-
-    .loading-text {
-      color: var(--theme-text-primary);
-      font-size: 14px;
-      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
-    }
-
-    .is-loading {
-      font-size: 24px;
-      color: var(--theme-primary);
-      animation: rotating 2s linear infinite;
-      filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.1));
-    }
+    background: rgba(0, 0, 0, 0.6);
+    z-index: 35;
   }
-}
-
-// 加载动画
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    backdrop-filter: blur(0);
+  .cinema-main {
+    margin-left: 0;
   }
-  to {
-    opacity: 1;
-    backdrop-filter: blur(8px);
+  .hamburger {
+    display: flex;
+    align-items: center;
+    justify-content: center;
   }
-}
-
-// 路由过渡动画
-.fade-enter-active,
-.fade-leave-active {
-  transition: opacity 0.2s ease;
-}
-
-.fade-enter-from,
-.fade-leave-to {
-  opacity: 0;
-}
-
-@keyframes rotating {
-  from {
-    transform: rotate(0deg);
+  .topbar {
+    padding: 0 14px;
   }
-  to {
-    transform: rotate(360deg);
+  .top-dl-label {
+    display: none;
+  }
+  .content-area {
+    padding: 16px 14px 36px;
   }
 }
 </style>

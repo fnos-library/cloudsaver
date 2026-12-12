@@ -13,13 +13,28 @@ export class DoubanController extends BaseController {
   async getDoubanHotList(req: Request, res: Response): Promise<void> {
     await this.handleRequest(req, res, async () => {
       const { type = "movie", tag = "热门", page_limit = "50", page_start = "0" } = req.query;
-      const result = await this.doubanService.getHotList({
+      return await this.doubanService.getHotList({
         type: type as string,
         tag: tag as string,
         page_limit: page_limit as string,
         page_start: page_start as string,
       });
-      return result;
     });
+  }
+
+  async proxyImage(req: Request, res: Response): Promise<void> {
+    try {
+      const url = String(req.query.url || "").trim();
+      if (!url) {
+        res.status(400).send("Missing url");
+        return;
+      }
+      const img = await this.doubanService.fetchPosterImage(url);
+      res.setHeader("Content-Type", img.contentType);
+      res.setHeader("Cache-Control", "public, max-age=86400");
+      res.send(img.data);
+    } catch {
+      res.status(404).send("Image not found");
+    }
   }
 }

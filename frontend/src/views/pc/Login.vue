@@ -1,354 +1,219 @@
 <template>
-  <div class="login-page">
-    <div class="login-bg"></div>
+  <div class="login-shell">
     <div class="login-card">
-      <div class="card-header">
-        <img src="@/assets/images/logo.png" alt="Logo" class="logo" />
-        <h1 class="title">欢迎回来</h1>
-        <p class="subtitle">登录您的账户以继续</p>
+      <div class="login-brand">
+        <div class="brand-mark">CS</div>
+        <div>
+          <h1>CloudSaver</h1>
+          <p>飞牛 NAS 百度网盘影视中心</p>
+        </div>
       </div>
 
-      <el-tabs v-model="activeTab" class="login-tabs">
-        <el-tab-pane label="登录" name="login">
-          <el-form
-            ref="loginFormRef"
-            :model="loginForm"
-            :rules="loginRules"
-            @keyup.enter="handleLogin"
-          >
-            <el-form-item prop="username">
-              <el-input
-                v-model="loginForm.username"
-                placeholder="用户名"
-                :prefix-icon="User"
-                autocomplete="username"
-              />
-            </el-form-item>
+      <form class="login-form" @submit.prevent="handleSubmit">
+        <div class="field">
+          <label>用户名</label>
+          <input v-model="form.username" type="text" placeholder="请输入用户名" required />
+        </div>
 
-            <el-form-item prop="password">
-              <el-input
-                v-model="loginForm.password"
-                type="password"
-                placeholder="密码"
-                :prefix-icon="Lock"
-                show-password
-                autocomplete="current-password"
-              />
-            </el-form-item>
+        <div class="field">
+          <label>密码</label>
+          <input v-model="form.password" type="password" placeholder="请输入密码" required />
+        </div>
 
-            <div class="form-options">
-              <el-checkbox v-model="rememberPassword">记住密码</el-checkbox>
-            </div>
+        <div v-if="isRegister" class="field">
+          <label>注册码</label>
+          <input v-model="form.registerCode" type="text" placeholder="请输入管理员/用户注册码" required />
+        </div>
 
-            <el-button type="primary" class="submit-btn" :loading="loading" @click="handleLogin">
-              登录
-            </el-button>
-          </el-form>
-        </el-tab-pane>
+        <button type="submit" class="btn-submit" :disabled="loading">
+          {{ loading ? "请稍候..." : isRegister ? "注册账号" : "立即登录" }}
+        </button>
+      </form>
 
-        <el-tab-pane label="注册" name="register">
-          <el-form ref="registerFormRef" :model="registerForm" :rules="registerRules">
-            <el-form-item prop="username">
-              <el-input v-model="registerForm.username" placeholder="用户名" :prefix-icon="User" />
-            </el-form-item>
-
-            <el-form-item prop="password">
-              <el-input
-                v-model="registerForm.password"
-                type="password"
-                placeholder="密码"
-                :prefix-icon="Lock"
-                show-password
-              />
-            </el-form-item>
-
-            <el-form-item prop="confirmPassword">
-              <el-input
-                v-model="registerForm.confirmPassword"
-                type="password"
-                placeholder="确认密码"
-                :prefix-icon="Lock"
-                show-password
-              />
-            </el-form-item>
-
-            <el-form-item prop="registerCode">
-              <el-input
-                v-model="registerForm.registerCode"
-                placeholder="注册码"
-                :prefix-icon="Key"
-              />
-            </el-form-item>
-
-            <el-button type="primary" class="submit-btn" :loading="loading" @click="handleRegister">
-              注册
-            </el-button>
-          </el-form>
-        </el-tab-pane>
-      </el-tabs>
+      <div class="login-switch">
+        <button type="button" class="link-btn" @click="isRegister = !isRegister">
+          {{ isRegister ? "已有账号？去登录" : "首次使用？注册新账号" }}
+        </button>
+      </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from "vue";
+import { ref, reactive } from "vue";
 import { useRouter } from "vue-router";
 import { ElMessage } from "element-plus";
-import { User, Lock, Key } from "@element-plus/icons-vue";
 import { userApi } from "@/api/user";
-import "@/styles/common.scss";
 import { STORAGE_KEYS } from "@/constants/storage";
-import type { FormItemRule } from "element-plus";
 
-// 状态
-const activeTab = ref("login");
+const router = useRouter();
+const isRegister = ref(false);
 const loading = ref(false);
-const rememberPassword = ref(false);
-
-const loginForm = ref({
+const form = reactive({
   username: "",
   password: "",
-});
-
-const registerForm = ref({
-  username: "",
-  password: "",
-  confirmPassword: "",
   registerCode: "",
 });
 
-// 表单校验规则
-const loginRules = {
-  username: [
-    { required: true, message: "请输入用户名", trigger: "blur" },
-    { min: 3, max: 20, message: "长度在 3 到 20 个字符", trigger: "blur" },
-  ],
-  password: [
-    { required: true, message: "请输入密码", trigger: "blur" },
-    { min: 6, max: 20, message: "长度在 6 到 20 个字符", trigger: "blur" },
-  ],
-};
-
-const registerRules = {
-  ...loginRules,
-  confirmPassword: [
-    { required: true, message: "请确认密码", trigger: "blur" },
-    {
-      validator: (_rule: FormItemRule, value: string, callback: (error?: Error) => void) => {
-        if (value !== registerForm.value.password) {
-          callback(new Error("两次输入密码不一致"));
-        } else {
-          callback();
-        }
-      },
-      trigger: "blur",
-    },
-  ],
-  registerCode: [{ required: true, message: "请输入注册码", trigger: "blur" }],
-};
-
-const router = useRouter();
-const loginFormRef = ref();
-const registerFormRef = ref();
-
-// 记住密码相关
-onMounted(() => {
-  const savedUsername = localStorage.getItem(STORAGE_KEYS.USERNAME);
-  const savedPassword = localStorage.getItem(STORAGE_KEYS.PASSWORD);
-  if (savedUsername && savedPassword) {
-    loginForm.value.username = savedUsername;
-    loginForm.value.password = savedPassword;
-    rememberPassword.value = true;
+const handleSubmit = async () => {
+  loading.value = true;
+  try {
+    if (isRegister.value) {
+      await userApi.register({
+        username: form.username.trim(),
+        password: form.password,
+        registerCode: form.registerCode.trim(),
+      });
+      ElMessage.success("注册成功，请登录");
+      isRegister.value = false;
+    } else {
+      const res: any = await userApi.login({
+        username: form.username.trim(),
+        password: form.password,
+      });
+      const token = res?.data?.token || res?.token;
+      if (token) {
+        localStorage.setItem(STORAGE_KEYS.TOKEN, token);
+        ElMessage.success("登录成功");
+        router.push("/douban");
+      } else {
+        ElMessage.error(res?.message || "登录失败");
+      }
+    }
+  } catch {
+    // error shown by interceptor
+  } finally {
+    loading.value = false;
   }
-});
-
-// 登录处理
-const handleLogin = async () => {
-  if (!loginFormRef.value) return;
-
-  await loginFormRef.value.validate(async (valid: boolean) => {
-    if (valid) {
-      loading.value = true;
-      try {
-        const res = await userApi.login(loginForm.value);
-        if (res.code === 0) {
-          // 记住密码
-          if (rememberPassword.value) {
-            localStorage.setItem(STORAGE_KEYS.USERNAME, loginForm.value.username);
-            localStorage.setItem(STORAGE_KEYS.PASSWORD, loginForm.value.password);
-          } else {
-            localStorage.removeItem(STORAGE_KEYS.USERNAME);
-            localStorage.removeItem(STORAGE_KEYS.PASSWORD);
-          }
-
-          localStorage.setItem(STORAGE_KEYS.TOKEN, res.data.token);
-          ElMessage.success("登录成功");
-          router.push("/");
-        } else {
-          ElMessage.error(res.message || "登录失败");
-        }
-      } catch (error: unknown) {
-        ElMessage.error(error instanceof Error ? error.message : "登录失败");
-      } finally {
-        loading.value = false;
-      }
-    }
-  });
-};
-
-// 注册处理
-const handleRegister = async () => {
-  if (!registerFormRef.value) return;
-
-  await registerFormRef.value.validate(async (valid: boolean) => {
-    if (valid) {
-      loading.value = true;
-      try {
-        const res = await userApi.register({
-          username: registerForm.value.username,
-          password: registerForm.value.password,
-          registerCode: registerForm.value.registerCode,
-        });
-
-        if (res.code === 0) {
-          ElMessage.success("注册成功");
-          // 自动填充登录表单
-          loginForm.value.username = registerForm.value.username;
-          loginForm.value.password = registerForm.value.password;
-          activeTab.value = "login";
-          // 自动登录
-          handleLogin();
-        } else {
-          ElMessage.error(res.message || "注册失败");
-        }
-      } catch (error: unknown) {
-        ElMessage.error(error instanceof Error ? error.message : "注册失败");
-      } finally {
-        loading.value = false;
-      }
-    }
-  });
 };
 </script>
 
 <style scoped lang="scss">
-@import "@/styles/common.scss";
-
-.login-page {
-  @include flex-center;
+.login-shell {
   min-height: 100vh;
-  background: var(--theme-bg);
-  position: relative;
-}
-
-.login-bg {
-  position: fixed;
-  inset: 0;
-  background-image: url("@/assets/images/login-bg.jpg");
-  background-size: cover;
-  background-position: center;
-  filter: blur(3px);
-  z-index: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background:
+    radial-gradient(circle at 20% 15%, rgba(229, 9, 20, 0.22), transparent 45%),
+    radial-gradient(circle at 80% 85%, rgba(99, 102, 241, 0.22), transparent 45%),
+    #0b0f19;
 }
 
 .login-card {
-  @include glass-effect;
-  position: relative;
-  width: 420px;
-  padding: 32px;
-  border-radius: var(--theme-radius);
-  box-shadow: var(--theme-shadow);
-  z-index: 1;
-}
-
-.card-header {
-  text-align: center;
-  margin-bottom: 32px;
-
-  .logo {
-    width: 64px;
-    height: 64px;
-    margin-bottom: 16px;
-  }
-
-  .title {
-    font-size: 24px;
-    font-weight: 600;
-    color: var(--theme-text-primary);
-    margin-bottom: 8px;
-  }
-
-  .subtitle {
-    font-size: 14px;
-    color: var(--theme-text-secondary);
-  }
-}
-
-.login-tabs {
-  :deep(.el-tabs__nav-wrap::after) {
-    display: none;
-  }
-
-  :deep(.el-tabs__active-bar) {
-    background-color: var(--theme-primary);
-  }
-
-  :deep(.el-tabs__item) {
-    color: var(--theme-text-secondary);
-    font-size: 16px;
-
-    &.is-active {
-      color: var(--theme-primary);
-      font-weight: 500;
-    }
-  }
-}
-
-:deep(.el-form-item) {
-  margin-bottom: 24px;
-
-  .el-input__wrapper {
-    background-color: rgba(255, 255, 255, 0.5);
-    box-shadow: none;
-    border: 1px solid rgba(0, 0, 0, 0.1);
-    transition: var(--theme-transition);
-
-    &:hover {
-      border-color: var(--theme-primary);
-    }
-
-    &.is-focus {
-      border-color: var(--theme-primary);
-      box-shadow: 0 0 0 1px var(--theme-primary);
-    }
-  }
-
-  .el-input__inner {
-    height: 42px;
-  }
-}
-
-.form-options {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 24px;
-}
-
-.submit-btn {
   width: 100%;
-  height: 42px;
-  font-size: 16px;
-  border-radius: var(--theme-radius-sm);
-  background: var(--theme-primary);
-  transition: var(--theme-transition);
+  max-width: 400px;
+  padding: 34px 30px;
+  border-radius: 20px;
+  background: rgba(19, 28, 46, 0.88);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
+}
+
+.login-brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 26px;
+
+  h1 {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 800;
+    color: #fff;
+  }
+  p {
+    margin: 2px 0 0;
+    font-size: 12px;
+    color: var(--cs-text-secondary);
+  }
+}
+
+.brand-mark {
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #e50914 0%, #b91c1c 60%, #6366f1 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 18px;
+  color: #fff;
+  box-shadow: 0 8px 24px rgba(229, 9, 20, 0.4);
+}
+
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  label {
+    font-size: 12px;
+    font-weight: 600;
+    color: #cbd5e1;
+  }
+
+  input {
+    height: 44px;
+    padding: 0 14px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(11, 15, 25, 0.72);
+    color: #fff;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s;
+
+    &:focus {
+      border-color: var(--cs-indigo);
+    }
+  }
+}
+
+.btn-submit {
+  margin-top: 6px;
+  height: 44px;
+  border: none;
+  border-radius: 10px;
+  background: var(--cs-red);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 8px 22px rgba(229, 9, 20, 0.4);
+  transition: background 0.18s;
+
+  &:hover:not(:disabled) {
+    background: var(--cs-red-hover);
+  }
+  &:disabled {
+    opacity: 0.6;
+  }
+}
+
+.login-switch {
+  margin-top: 18px;
+  text-align: center;
+}
+
+.link-btn {
+  border: none;
+  background: transparent;
+  color: #94a3b8;
+  font-size: 13px;
+  cursor: pointer;
 
   &:hover {
-    background: var(--theme-primary-hover);
-  }
-
-  &:active {
-    transform: scale(0.98);
+    color: #fff;
   }
 }
 </style>

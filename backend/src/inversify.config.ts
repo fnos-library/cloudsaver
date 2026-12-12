@@ -11,6 +11,7 @@ import { UserService } from "./services/UserService";
 import { ImageService } from "./services/ImageService";
 import { SettingService } from "./services/SettingService";
 import { SponsorsService } from "./services/SponsorsService";
+import { BaiduPanService } from "./services/BaiduPanService";
 // Controllers
 import { Cloud115Controller } from "./controllers/cloud115";
 import { QuarkController } from "./controllers/quark";
@@ -20,6 +21,7 @@ import { ImageController } from "./controllers/teleImages";
 import { SettingController } from "./controllers/setting";
 import { UserController } from "./controllers/user";
 import { SponsorsController } from "./controllers/sponsors";
+import { BaiduPanController } from "./controllers/baiduPan";
 const container = new Container();
 
 // Services
@@ -32,6 +34,7 @@ container.bind<SettingService>(TYPES.SettingService).to(SettingService).inSingle
 container.bind<DoubanService>(TYPES.DoubanService).to(DoubanService).inSingletonScope();
 container.bind<UserService>(TYPES.UserService).to(UserService).inSingletonScope();
 container.bind<SponsorsService>(TYPES.SponsorsService).to(SponsorsService).inSingletonScope();
+container.bind<BaiduPanService>(TYPES.BaiduPanService).to(BaiduPanService).inSingletonScope();
 // Controllers
 container.bind<Cloud115Controller>(TYPES.Cloud115Controller).to(Cloud115Controller);
 container.bind<QuarkController>(TYPES.QuarkController).to(QuarkController);
@@ -41,5 +44,6 @@ container.bind<ImageController>(TYPES.ImageController).to(ImageController);
 container.bind<SettingController>(TYPES.SettingController).to(SettingController);
 container.bind<UserController>(TYPES.UserController).to(UserController);
 container.bind<SponsorsController>(TYPES.SponsorsController).to(SponsorsController);
+container.bind<BaiduPanController>(TYPES.BaiduPanController).to(BaiduPanController);
 
 export { container };

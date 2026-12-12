@@ -1,11 +1,10 @@
 import { createRouter, createWebHistory } from "vue-router";
-import mobileRoutes from "./mobile-routes";
-import pcRoutes from "./pc-routes";
-import { isMobileDevice } from "@/utils/index";
+import routes from "./pc-routes";
 
+// 统一使用一套响应式暗黑影院界面（桌面 + 移动自适应）
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
-  routes: [...(isMobileDevice() ? mobileRoutes : pcRoutes)],
+  routes,
 });
 
 export default router;

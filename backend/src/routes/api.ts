@@ -9,6 +9,7 @@ import { ImageController } from "../controllers/teleImages";
 import { SettingController } from "../controllers/setting";
 import { UserController } from "../controllers/user";
 import { SponsorsController } from "../controllers/sponsors";
+import { BaiduPanController } from "../controllers/baiduPan";
 
 const router = Router();
 
@@ -21,6 +22,7 @@ const imageController = container.get<ImageController>(TYPES.ImageController);
 const settingController = container.get<SettingController>(TYPES.SettingController);
 const userController = container.get<UserController>(TYPES.UserController);
 const sponsorsController = container.get<SponsorsController>(TYPES.SponsorsController);
+const baiduPanController = container.get<BaiduPanController>(TYPES.BaiduPanController);
 
 // 用户相关路由
 router.post("/user/login", (req, res) => userController.login(req, res));
@@ -49,7 +51,16 @@ router.get("/quark/share-info", (req, res) => quarkController.getShareInfo(req, 
 router.get("/quark/folders", (req, res) => quarkController.getFolderList(req, res));
 router.post("/quark/save", (req, res) => quarkController.saveFile(req, res));
 
-// 获取豆瓣热门列表
+// 获取豆瓣热门列表与海报代理
 router.get("/douban/hot", (req, res) => doubanController.getDoubanHotList(req, res));
+router.get("/douban/image", (req, res) => doubanController.proxyImage(req, res));
+
+// 百度网盘转存与容器内 BaiduPCS-Go 下载
+router.get("/baidu/status", (req, res) => baiduPanController.status(req, res));
+router.get("/baidu/share-info", (req, res) => baiduPanController.shareInfo(req, res));
+router.post("/baidu/download", (req, res) => baiduPanController.download(req, res));
+router.get("/baidu/tasks", (req, res) => baiduPanController.tasks(req, res));
+router.delete("/baidu/tasks/:id", (req, res) => baiduPanController.deleteTask(req, res));
+router.post("/baidu/cookie", (req, res) => baiduPanController.updateCookie(req, res));
 
 export default router;

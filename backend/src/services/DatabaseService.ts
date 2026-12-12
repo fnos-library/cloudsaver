@@ -23,7 +23,7 @@ export class DatabaseService {
     try {
       await this.sequelize.query("PRAGMA foreign_keys = OFF");
       await this.cleanupBackupTables();
-      await this.sequelize.sync({ alter: true });
+      await this.sequelize.sync();
       await this.sequelize.query("PRAGMA foreign_keys = ON");
       await this.initializeGlobalSettings();
     } catch (error) {
