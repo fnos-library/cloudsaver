@@ -139,7 +139,10 @@ const searchFocused = ref(false);
 const isScrolled = ref(false);
 const baiduOk = ref(false);
 const activeDownloads = ref(0);
-const jellyfinUrl = `${window.location.protocol}//${window.location.hostname}:8096`;
+const jellyfinUrl =
+  window.location.port === "8008"
+    ? `${window.location.protocol}//${window.location.hostname}:8096/jellyfin`
+    : "/jellyfin";
 let statusTimer: number | undefined;
 
 watch(
