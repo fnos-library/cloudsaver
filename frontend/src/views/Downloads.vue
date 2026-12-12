@@ -1,32 +1,31 @@
 <template>
-  <div class="downloads-page">
+  <div class="nf-page">
     <div class="page-head">
       <div>
         <h1>NAS 下载队列</h1>
-        <p>容器内 BaiduPCS-Go 直连百度网盘 VIP 高速下载至飞牛 NAS 媒体目录</p>
+        <p>容器内 BaiduPCS-Go 直连百度网盘高速下载至飞牛 NAS 媒体库</p>
       </div>
-      <button class="btn-glass" @click="fetchTasks">↻ 刷新</button>
+      <button class="btn-outline" @click="fetchTasks">刷新</button>
     </div>
 
-    <div v-if="tasks.length === 0" class="empty-panel">
-      <div class="empty-emoji">⬇️</div>
+    <div v-if="tasks.length === 0" class="empty-box">
       <h2>暂无下载任务</h2>
-      <p>在「发现影视」或「百度网盘搜索」中选择资源后，点击「一键下载到 NAS」即可开始。</p>
-      <button class="btn-netflix" @click="router.push('/douban')">去发现热门影视</button>
+      <p>在首页或百度片源页点击「下载到 NAS」后，任务进度将实时显示在这里。</p>
+      <button class="btn-white" @click="router.push('/douban')">浏览热门影视</button>
     </div>
 
     <div v-else class="task-list">
-      <article v-for="task in tasks" :key="task.id" class="task-card">
+      <article v-for="task in tasks" :key="task.id" class="task-row">
         <div class="task-top">
-          <div class="task-title-wrap">
-            <span class="status-pill" :class="task.status">{{ statusLabel(task.status) }}</span>
-            <h3 class="task-title">{{ task.title }}</h3>
+          <div class="task-title-group">
+            <span class="state-tag" :class="task.status">{{ statusLabel(task.status) }}</span>
+            <h3>{{ task.title }}</h3>
           </div>
-          <div class="task-actions">
-            <button class="btn-tiny" @click="toggleLog(task.id)">
-              {{ expandedLogs[task.id] ? "隐藏日志" : "查看日志" }}
+          <div class="task-btns">
+            <button class="btn-outline" @click="toggleLog(task.id)">
+              {{ expandedLogs[task.id] ? "隐藏日志" : "日志" }}
             </button>
-            <button class="btn-tiny danger" @click="handleDelete(task)">
+            <button class="btn-outline danger" @click="handleDelete(task)">
               {{ task.status === "downloading" || task.status === "transferring" ? "取消" : "移除" }}
             </button>
           </div>
@@ -34,19 +33,12 @@
 
         <div class="task-meta">
           <span>目标库: {{ task.library === "concerts" ? "演唱会" : "影视" }} ({{ task.saveToDir }})</span>
-          <span v-if="task.speed" class="speed-tag">⚡ {{ task.speed }}</span>
-          <span v-if="task.downloaded && task.totalSize">
-            {{ task.downloaded }} / {{ task.totalSize }}
-          </span>
+          <span v-if="task.speed" class="speed">{{ task.speed }}</span>
+          <span v-if="task.downloaded && task.totalSize">{{ task.downloaded }} / {{ task.totalSize }}</span>
         </div>
 
-        <!-- Progress Bar -->
-        <div class="progress-track">
-          <div
-            class="progress-fill"
-            :class="task.status"
-            :style="{ width: `${task.progress}%` }"
-          ></div>
+        <div class="progress-bar">
+          <div class="progress-fill" :class="task.status" :style="{ width: `${task.progress}%` }"></div>
         </div>
 
         <div class="task-msg">{{ task.message }}</div>
@@ -114,42 +106,43 @@ onUnmounted(() => {
 </script>
 
 <style scoped lang="scss">
-.downloads-page {
+.nf-page {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 36px 4% 64px;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 24px;
 }
 
 .page-head {
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  gap: 12px;
+  align-items: flex-end;
+  gap: 16px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
 
   h1 {
     margin: 0;
-    font-size: 26px;
+    font-size: 28px;
     font-weight: 800;
-    color: #fff;
   }
   p {
     margin: 4px 0 0;
     font-size: 13px;
-    color: var(--cs-text-secondary);
+    color: #8c8c8c;
   }
 }
 
 .task-list {
   display: flex;
   flex-direction: column;
-  gap: 14px;
 }
 
-.task-card {
-  padding: 18px 20px;
-  border-radius: 16px;
-  background: var(--cs-surface);
-  border: 1px solid var(--cs-border);
+.task-row {
+  padding: 20px 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -163,137 +156,98 @@ onUnmounted(() => {
   flex-wrap: wrap;
 }
 
-.task-title-wrap {
+.task-title-group {
   display: flex;
   align-items: center;
   gap: 10px;
-  min-width: 0;
+
+  h3 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+  }
 }
 
-.status-pill {
-  padding: 3px 10px;
-  border-radius: 999px;
+.state-tag {
+  padding: 2px 8px;
+  border-radius: 3px;
   font-size: 11px;
   font-weight: 700;
-  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: #e5e5e5;
 
-  &.transferring {
-    background: rgba(99, 102, 241, 0.22);
-    color: #a5b4fc;
-  }
   &.downloading {
-    background: rgba(59, 130, 246, 0.22);
-    color: #60a5fa;
+    border-color: var(--nf-red);
+    color: var(--nf-red);
   }
   &.completed {
-    background: rgba(16, 185, 129, 0.2);
-    color: #34d399;
+    border-color: var(--nf-green);
+    color: var(--nf-green);
   }
   &.failed {
-    background: rgba(239, 68, 68, 0.2);
-    color: #f87171;
-  }
-  &.cancelled {
-    background: rgba(148, 163, 184, 0.2);
-    color: #cbd5e1;
-  }
-}
-
-.task-title {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 700;
-  color: #fff;
-}
-
-.task-actions {
-  display: flex;
-  gap: 8px;
-}
-
-.btn-tiny {
-  padding: 5px 12px;
-  border-radius: 8px;
-  border: 1px solid var(--cs-border-strong);
-  background: rgba(255, 255, 255, 0.05);
-  color: #e2e8f0;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-
-  &:hover {
-    background: rgba(255, 255, 255, 0.12);
-  }
-  &.danger:hover {
-    background: rgba(239, 68, 68, 0.18);
-    border-color: rgba(239, 68, 68, 0.45);
+    background: rgba(229, 9, 20, 0.18);
+    border-color: var(--nf-red);
     color: #fca5a5;
   }
+}
+
+.task-btns {
+  display: flex;
+  gap: 8px;
 }
 
 .task-meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 14px;
+  gap: 16px;
   font-size: 12px;
-  color: var(--cs-text-secondary);
+  color: #8c8c8c;
+
+  .speed {
+    color: var(--nf-green);
+    font-weight: 700;
+  }
 }
 
-.speed-tag {
-  color: #34d399;
-  font-weight: 700;
-}
-
-.progress-track {
-  height: 8px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
+.progress-bar {
+  height: 4px;
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 2px;
   overflow: hidden;
 }
 
 .progress-fill {
   height: 100%;
-  border-radius: 999px;
-  transition: width 0.4s ease;
-  background: var(--cs-indigo);
+  background: var(--nf-red);
+  transition: width 0.35s ease;
 
-  &.downloading {
-    background: linear-gradient(90deg, #3b82f6, #6366f1, #e50914);
-  }
   &.completed {
-    background: var(--cs-emerald);
-  }
-  &.failed {
-    background: #ef4444;
+    background: var(--nf-green);
   }
 }
 
 .task-msg {
   font-size: 13px;
-  color: #cbd5e1;
+  color: #b3b3b3;
 }
 
 .task-logs {
   margin: 4px 0 0;
   padding: 12px;
-  border-radius: 10px;
-  background: #070b14;
-  border: 1px solid var(--cs-border);
-  color: #94a3b8;
+  border-radius: 4px;
+  background: #0b0b0b;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #a3a3a3;
   font-size: 12px;
-  line-height: 1.5;
   max-height: 220px;
   overflow: auto;
   white-space: pre-wrap;
   word-break: break-all;
 }
 
-.empty-panel {
-  padding: 72px 24px;
+.empty-box {
+  padding: 84px 20px;
   text-align: center;
-  border-radius: 18px;
-  background: var(--cs-surface);
-  border: 1px solid var(--cs-border);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -302,40 +256,42 @@ onUnmounted(() => {
   h2 {
     margin: 0;
     font-size: 20px;
-    color: #fff;
   }
   p {
     margin: 0 0 8px;
-    color: var(--cs-text-secondary);
-    font-size: 14px;
+    color: #8c8c8c;
   }
 }
 
-.empty-emoji {
-  font-size: 42px;
-}
-
-.btn-glass {
+.btn-white {
   height: 38px;
-  padding: 0 16px;
-  border-radius: 10px;
-  border: 1px solid var(--cs-border-strong);
-  background: rgba(255, 255, 255, 0.06);
-  color: #fff;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.btn-netflix {
-  height: 40px;
   padding: 0 22px;
   border: none;
-  border-radius: 10px;
-  background: var(--cs-red);
-  color: #fff;
+  border-radius: 4px;
+  background: #fff;
+  color: #000;
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
+}
+
+.btn-outline {
+  height: 32px;
+  padding: 0 13px;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: transparent;
+  color: #e5e5e5;
+  font-size: 12px;
+  cursor: pointer;
+
+  &:hover {
+    border-color: #fff;
+    color: #fff;
+  }
+  &.danger:hover {
+    border-color: var(--nf-red);
+    color: var(--nf-red);
+  }
 }
 </style>

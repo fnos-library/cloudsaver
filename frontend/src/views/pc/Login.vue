@@ -1,38 +1,31 @@
 <template>
-  <div class="login-shell">
-    <div class="login-card">
-      <div class="login-brand">
-        <div class="brand-mark">CS</div>
-        <div>
-          <h1>CloudSaver</h1>
-          <p>飞牛 NAS 百度网盘影视中心</p>
-        </div>
-      </div>
+  <div class="nf-login">
+    <div class="nf-login-nav">
+      <span class="wordmark">CLOUDSAVER</span>
+    </div>
+
+    <div class="login-box">
+      <h1>{{ isRegister ? "注册账号" : "登录" }}</h1>
 
       <form class="login-form" @submit.prevent="handleSubmit">
-        <div class="field">
-          <label>用户名</label>
-          <input v-model="form.username" type="text" placeholder="请输入用户名" required />
-        </div>
+        <input v-model="form.username" type="text" placeholder="用户名" required />
+        <input v-model="form.password" type="password" placeholder="密码" required />
+        <input
+          v-if="isRegister"
+          v-model="form.registerCode"
+          type="text"
+          placeholder="注册码"
+          required
+        />
 
-        <div class="field">
-          <label>密码</label>
-          <input v-model="form.password" type="password" placeholder="请输入密码" required />
-        </div>
-
-        <div v-if="isRegister" class="field">
-          <label>注册码</label>
-          <input v-model="form.registerCode" type="text" placeholder="请输入管理员/用户注册码" required />
-        </div>
-
-        <button type="submit" class="btn-submit" :disabled="loading">
-          {{ loading ? "请稍候..." : isRegister ? "注册账号" : "立即登录" }}
+        <button type="submit" class="btn-login" :disabled="loading">
+          {{ loading ? "请稍候..." : isRegister ? "注册" : "登录" }}
         </button>
       </form>
 
-      <div class="login-switch">
-        <button type="button" class="link-btn" @click="isRegister = !isRegister">
-          {{ isRegister ? "已有账号？去登录" : "首次使用？注册新账号" }}
+      <div class="login-foot">
+        <button type="button" class="switch-btn" @click="isRegister = !isRegister">
+          {{ isRegister ? "已有账号？立即登录" : "首次使用？注册新账号" }}
         </button>
       </div>
     </div>
@@ -74,14 +67,13 @@ const handleSubmit = async () => {
       const token = res?.data?.token || res?.token;
       if (token) {
         localStorage.setItem(STORAGE_KEYS.TOKEN, token);
-        ElMessage.success("登录成功");
         router.push("/douban");
       } else {
         ElMessage.error(res?.message || "登录失败");
       }
     }
   } catch {
-    // error shown by interceptor
+    // handled by interceptor
   } finally {
     loading.value = false;
   }
@@ -89,126 +81,93 @@ const handleSubmit = async () => {
 </script>
 
 <style scoped lang="scss">
-.login-shell {
+.nf-login {
   min-height: 100vh;
+  background:
+    radial-gradient(ellipse at top, rgba(229, 9, 20, 0.16), transparent 55%),
+    #0b0b0b;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   padding: 20px;
-  background:
-    radial-gradient(circle at 20% 15%, rgba(229, 9, 20, 0.22), transparent 45%),
-    radial-gradient(circle at 80% 85%, rgba(99, 102, 241, 0.22), transparent 45%),
-    #0b0f19;
 }
 
-.login-card {
+.nf-login-nav {
+  position: fixed;
+  top: 24px;
+  left: 4%;
+}
+
+.wordmark {
+  color: var(--nf-red);
+  font-size: 26px;
+  font-weight: 900;
+  letter-spacing: 2px;
+}
+
+.login-box {
   width: 100%;
-  max-width: 400px;
-  padding: 34px 30px;
-  border-radius: 20px;
-  background: rgba(19, 28, 46, 0.88);
-  backdrop-filter: blur(20px);
+  max-width: 410px;
+  padding: 48px 42px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.78);
   border: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
-}
-
-.login-brand {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin-bottom: 26px;
 
   h1 {
-    margin: 0;
-    font-size: 24px;
-    font-weight: 800;
+    margin: 0 0 26px;
+    font-size: 30px;
+    font-weight: 700;
     color: #fff;
   }
-  p {
-    margin: 2px 0 0;
-    font-size: 12px;
-    color: var(--cs-text-secondary);
-  }
-}
-
-.brand-mark {
-  width: 46px;
-  height: 46px;
-  border-radius: 12px;
-  background: linear-gradient(135deg, #e50914 0%, #b91c1c 60%, #6366f1 100%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 800;
-  font-size: 18px;
-  color: #fff;
-  box-shadow: 0 8px 24px rgba(229, 9, 20, 0.4);
 }
 
 .login-form {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-}
-
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-
-  label {
-    font-size: 12px;
-    font-weight: 600;
-    color: #cbd5e1;
-  }
+  gap: 14px;
 
   input {
-    height: 44px;
-    padding: 0 14px;
-    border-radius: 10px;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    background: rgba(11, 15, 25, 0.72);
+    height: 48px;
+    padding: 0 16px;
+    border-radius: 4px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: #161616;
     color: #fff;
     font-size: 14px;
     outline: none;
-    transition: border-color 0.2s;
 
     &:focus {
-      border-color: var(--cs-indigo);
+      border-color: #fff;
     }
   }
 }
 
-.btn-submit {
-  margin-top: 6px;
-  height: 44px;
+.btn-login {
+  margin-top: 10px;
+  height: 46px;
   border: none;
-  border-radius: 10px;
-  background: var(--cs-red);
+  border-radius: 4px;
+  background: var(--nf-red);
   color: #fff;
   font-size: 15px;
   font-weight: 700;
   cursor: pointer;
-  box-shadow: 0 8px 22px rgba(229, 9, 20, 0.4);
-  transition: background 0.18s;
 
   &:hover:not(:disabled) {
-    background: var(--cs-red-hover);
-  }
-  &:disabled {
-    opacity: 0.6;
+    background: var(--nf-red-hover);
   }
 }
 
-.login-switch {
-  margin-top: 18px;
+.login-foot {
+  margin-top: 22px;
   text-align: center;
 }
 
-.link-btn {
+.switch-btn {
   border: none;
   background: transparent;
-  color: #94a3b8;
+  color: #a3a3a3;
   font-size: 13px;
   cursor: pointer;
 

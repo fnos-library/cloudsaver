@@ -1,106 +1,120 @@
 <template>
-  <div class="discover-page">
-    <!-- Netflix-style Cinematic Hero Spotlight -->
-    <section v-if="heroItem" class="hero-banner">
+  <div class="nf-home">
+    <!-- Full-Bleed Netflix Hero Billboard -->
+    <section v-if="heroItem" class="nf-billboard">
       <div
-        class="hero-bg"
+        class="billboard-backdrop"
         :style="{ backgroundImage: `url(${posterUrl(heroItem.cover)})` }"
       ></div>
-      <div class="hero-overlay"></div>
+      <div class="billboard-vignette-left"></div>
+      <div class="billboard-vignette-bottom"></div>
 
-      <div class="hero-content">
-        <div class="hero-poster-wrap">
-          <img
-            :src="posterUrl(heroItem.cover)"
-            :alt="heroItem.title"
-            class="hero-poster"
-            loading="eager"
-          />
+      <div class="billboard-content">
+        <div class="billboard-kicker">
+          <span class="n-mark">N</span>
+          <span>DOUBAN {{ activeTab.label.toUpperCase() }}</span>
         </div>
 
-        <div class="hero-meta">
-          <div class="hero-badges">
-            <span class="badge-featured">🔥 豆瓣{{ activeTab.label }}</span>
-            <span v-if="heroItem.rate" class="badge-rating">★ {{ heroItem.rate }}</span>
-            <span v-if="heroItem.is_new" class="badge-new">NEW</span>
-          </div>
+        <h1 class="billboard-title">{{ heroItem.title }}</h1>
 
-          <h1 class="hero-title">{{ heroItem.title }}</h1>
-          <p class="hero-desc">
-            一键通过本地 PanSou 聚合检索百度网盘高清片源，直接转存并通过容器内 BaiduPCS-Go 高速下载至 NAS 媒体库。
-          </p>
-
-          <div class="hero-actions">
-            <button class="btn-netflix" @click="searchMovie(heroItem)">
-              ▶ 搜索百度网盘资源
-            </button>
-            <a
-              v-if="heroItem.url"
-              :href="heroItem.url"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="btn-glass"
-            >
-              豆瓣详情 ↗
-            </a>
-          </div>
+        <div class="billboard-meta">
+          <span v-if="heroItem.rate" class="match-score">豆瓣 {{ heroItem.rate }} 分</span>
+          <span class="meta-box">4K / HDR</span>
+          <span class="meta-box">百度网盘直下</span>
+          <span v-if="heroItem.is_new" class="meta-box new">NEW</span>
         </div>
+
+        <p class="billboard-desc">
+          通过本地 PanSou 聚合引擎实时检索百度网盘片源，一键验活转存，容器内 BaiduPCS-Go 高速直落飞牛 NAS 媒体库。
+        </p>
+
+        <div class="billboard-actions">
+          <button class="btn-play" @click="searchMovie(heroItem)">
+            <svg viewBox="0 0 24 24" fill="currentColor">
+              <polygon points="5 3 19 12 5 21 5 3" />
+            </svg>
+            <span>搜索百度片源</span>
+          </button>
+
+          <a
+            v-if="heroItem.url"
+            :href="heroItem.url"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn-info"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10" />
+              <line x1="12" y1="16" x2="12" y2="12" />
+              <line x1="12" y1="8" x2="12.01" y2="8" />
+            </svg>
+            <span>豆瓣详情</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Subtle Poster Card on Right for crisp visual anchor -->
+      <div class="billboard-poster-stage" @click="searchMovie(heroItem)">
+        <img :src="posterUrl(heroItem.cover)" :alt="heroItem.title" />
       </div>
     </section>
 
-    <!-- Jellyseerr-style Category Pill Bar -->
-    <section class="category-bar">
-      <button
-        v-for="tab in categories"
-        :key="tab.key"
-        class="cat-pill"
-        :class="{ active: activeTab.key === tab.key }"
-        @click="selectCategory(tab)"
-      >
-        {{ tab.label }}
-      </button>
-    </section>
-
-    <!-- Loading Skeleton -->
-    <div v-if="loading" class="poster-grid">
-      <div v-for="n in 12" :key="n" class="poster-skeleton"></div>
-    </div>
-
-    <!-- Empty State -->
-    <div v-else-if="items.length === 0" class="empty-box">
-      <div class="empty-icon">🎞️</div>
-      <div class="empty-title">暂时没有获取到豆瓣片单</div>
-      <button class="btn-glass" @click="loadCategory(activeTab)">重新加载</button>
-    </div>
-
-    <!-- Cinematic Poster Grid -->
-    <section v-else class="poster-grid">
-      <article
-        v-for="item in items"
-        :key="item.id"
-        class="poster-card"
-        @click="searchMovie(item)"
-      >
-        <div class="poster-media">
-          <img
-            :src="posterUrl(item.cover)"
-            :alt="item.title"
-            class="poster-img"
-            loading="lazy"
-          />
-          <div class="poster-top-tags">
-            <span v-if="item.is_new" class="pill-new">新</span>
-            <span v-if="item.rate" class="pill-rate">★ {{ item.rate }}</span>
-          </div>
-          <div class="poster-hover-cta">
-            <span class="cta-chip">🔍 搜百度网盘</span>
-          </div>
-          <div class="poster-gradient">
-            <h3 class="poster-title" :title="item.title">{{ item.title }}</h3>
-          </div>
+    <!-- Category Selector + Poster Wall -->
+    <div class="nf-browse">
+      <div class="browse-head">
+        <h2 class="browse-title">{{ activeTab.label }}</h2>
+        <div class="genre-tabs">
+          <button
+            v-for="tab in categories"
+            :key="tab.key"
+            class="genre-tab"
+            :class="{ active: activeTab.key === tab.key }"
+            @click="selectCategory(tab)"
+          >
+            {{ tab.label }}
+          </button>
         </div>
-      </article>
-    </section>
+      </div>
+
+      <!-- Loading Skeletons -->
+      <div v-if="loading" class="poster-grid">
+        <div v-for="n in 14" :key="n" class="poster-skeleton"></div>
+      </div>
+
+      <!-- Empty -->
+      <div v-else-if="items.length === 0" class="nf-empty">
+        <p>暂时未能加载豆瓣片单</p>
+        <button class="btn-info" @click="loadCategory(activeTab)">重新加载</button>
+      </div>
+
+      <!-- Netflix-style Poster Grid -->
+      <div v-else class="poster-grid">
+        <article
+          v-for="item in items"
+          :key="item.id"
+          class="poster-tile"
+          @click="searchMovie(item)"
+        >
+          <div class="tile-frame">
+            <img :src="posterUrl(item.cover)" :alt="item.title" loading="lazy" />
+
+            <span v-if="item.rate" class="tile-score">{{ item.rate }}</span>
+
+            <div class="tile-overlay">
+              <div class="tile-play-circle">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                  <polygon points="6 4 20 12 6 20 6 4" />
+                </svg>
+              </div>
+              <div class="tile-bottom">
+                <h3 class="tile-title" :title="item.title">{{ item.title }}</h3>
+                <span class="tile-sub">检索百度网盘</span>
+              </div>
+            </div>
+          </div>
+        </article>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -121,12 +135,12 @@ const categories: CategoryTab[] = [
   { key: "movie-hot", label: "热门电影", type: "movie", tag: "热门" },
   { key: "movie-new", label: "最新电影", type: "movie", tag: "最新" },
   { key: "movie-top", label: "豆瓣高分", type: "movie", tag: "豆瓣高分" },
-  { key: "tv-cn", label: "热门国产剧", type: "tv", tag: "国产剧" },
-  { key: "tv-us", label: "热门欧美剧", type: "tv", tag: "美剧" },
-  { key: "tv-kr", label: "热门韩剧", type: "tv", tag: "韩剧" },
-  { key: "tv-jp", label: "热门日剧", type: "tv", tag: "日剧" },
-  { key: "tv-anime", label: "热门动画", type: "tv", tag: "日本动画" },
-  { key: "tv-show", label: "热门综艺", type: "tv", tag: "综艺" },
+  { key: "tv-cn", label: "国产剧", type: "tv", tag: "国产剧" },
+  { key: "tv-us", label: "欧美剧", type: "tv", tag: "美剧" },
+  { key: "tv-kr", label: "韩剧", type: "tv", tag: "韩剧" },
+  { key: "tv-jp", label: "日剧", type: "tv", tag: "日剧" },
+  { key: "tv-anime", label: "动画", type: "tv", tag: "日本动画" },
+  { key: "tv-show", label: "综艺", type: "tv", tag: "综艺" },
 ];
 
 const router = useRouter();
@@ -147,11 +161,10 @@ const loadCategory = async (tab: CategoryTab) => {
     const res: any = await doubanApi.getHotList({
       type: tab.type,
       tag: tab.tag,
-      page_limit: 40,
+      page_limit: 42,
       page_start: 0,
     });
-    const list = Array.isArray(res) ? res : res?.data || [];
-    items.value = list;
+    items.value = Array.isArray(res) ? res : res?.data || [];
   } catch {
     items.value = [];
   } finally {
@@ -183,226 +196,281 @@ onMounted(() => {
 </script>
 
 <style scoped lang="scss">
-.discover-page {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
+.nf-home {
+  width: 100%;
+  padding-bottom: 64px;
 }
 
-.hero-banner {
+.nf-billboard {
   position: relative;
-  border-radius: 20px;
+  width: 100%;
+  min-height: 540px;
+  height: 66vh;
+  max-height: 680px;
   overflow: hidden;
-  min-height: 310px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: #131c2e;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 110px 4% 72px;
+  background: #0b0b0b;
 }
 
-.hero-bg {
+.billboard-backdrop {
   position: absolute;
-  inset: -20px;
+  inset: -24px;
   background-size: cover;
-  background-position: center 25%;
-  filter: blur(26px) saturate(1.35) brightness(0.42);
-  transform: scale(1.08);
+  background-position: center 22%;
+  filter: blur(18px) saturate(1.2) brightness(0.48);
+  transform: scale(1.06);
 }
 
-.hero-overlay {
+.billboard-vignette-left {
   position: absolute;
   inset: 0;
   background: linear-gradient(
-    95deg,
-    rgba(11, 15, 25, 0.94) 0%,
-    rgba(11, 15, 25, 0.72) 55%,
-    rgba(11, 15, 25, 0.35) 100%
+    90deg,
+    rgba(20, 20, 20, 0.95) 0%,
+    rgba(20, 20, 20, 0.68) 44%,
+    rgba(20, 20, 20, 0.18) 100%
   );
 }
 
-.hero-content {
+.billboard-vignette-bottom {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    0deg,
+    #141414 0%,
+    rgba(20, 20, 20, 0.65) 26%,
+    rgba(20, 20, 20, 0) 60%
+  );
+}
+
+.billboard-content {
   position: relative;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  gap: 28px;
-  padding: 28px 34px;
-}
-
-.hero-poster-wrap {
-  flex-shrink: 0;
-  width: 170px;
-  aspect-ratio: 2 / 3;
-  border-radius: 14px;
-  overflow: hidden;
-  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.6);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-}
-
-.hero-poster {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-.hero-meta {
-  flex: 1;
-  min-width: 0;
+  z-index: 3;
+  max-width: 600px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
 }
 
-.hero-badges {
-  display: flex;
+.billboard-kicker {
+  display: inline-flex;
   align-items: center;
-  flex-wrap: wrap;
   gap: 8px;
-}
-
-.badge-featured {
-  padding: 4px 12px;
-  border-radius: 999px;
   font-size: 12px;
   font-weight: 700;
-  background: rgba(99, 102, 241, 0.25);
-  border: 1px solid rgba(129, 140, 248, 0.4);
-  color: #c7d2fe;
-}
+  letter-spacing: 3px;
+  color: #d4d4d4;
 
-.badge-rating {
-  padding: 4px 10px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 800;
-  background: rgba(245, 158, 11, 0.2);
-  border: 1px solid rgba(245, 158, 11, 0.45);
-  color: #fcd34d;
-}
-
-.badge-new {
-  padding: 3px 8px;
-  border-radius: 6px;
-  font-size: 11px;
-  font-weight: 800;
-  background: var(--cs-red);
-  color: #fff;
-}
-
-.hero-title {
-  margin: 0;
-  font-size: 34px;
-  font-weight: 800;
-  letter-spacing: -0.5px;
-  color: #fff;
-  line-height: 1.2;
-}
-
-.hero-desc {
-  margin: 0;
-  max-width: 580px;
-  color: #cbd5e1;
-  font-size: 14px;
-  line-height: 1.65;
-}
-
-.hero-actions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 6px;
-}
-
-.btn-netflix {
-  height: 44px;
-  padding: 0 24px;
-  border: none;
-  border-radius: 10px;
-  background: var(--cs-red);
-  color: #fff;
-  font-size: 14px;
-  font-weight: 700;
-  cursor: pointer;
-  box-shadow: 0 8px 24px rgba(229, 9, 20, 0.4);
-  transition: all 0.2s;
-
-  &:hover {
-    background: var(--cs-red-hover);
-    transform: translateY(-1px);
+  .n-mark {
+    color: var(--nf-red);
+    font-size: 18px;
+    font-weight: 900;
+    letter-spacing: 0;
   }
 }
 
-.btn-glass {
+.billboard-title {
+  margin: 0;
+  font-size: clamp(32px, 4.2vw, 56px);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+  text-shadow: 0 4px 24px rgba(0, 0, 0, 0.7);
+}
+
+.billboard-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.match-score {
+  color: var(--nf-green);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.meta-box {
+  padding: 1px 7px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 3px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #e5e5e5;
+  letter-spacing: 0.4px;
+
+  &.new {
+    border-color: var(--nf-red);
+    background: var(--nf-red);
+    color: #fff;
+  }
+}
+
+.billboard-desc {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.82);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
+}
+
+.billboard-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.btn-play {
   height: 44px;
-  padding: 0 20px;
-  border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(255, 255, 255, 0.08);
-  color: #f8fafc;
-  font-size: 14px;
+  padding: 0 26px;
+  border: none;
+  border-radius: 4px;
+  background: #ffffff;
+  color: #000000;
+  font-size: 15px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  transition: background 0.16s ease, transform 0.16s ease;
+
+  svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.82);
+  }
+}
+
+.btn-info {
+  height: 44px;
+  padding: 0 22px;
+  border: none;
+  border-radius: 4px;
+  background: rgba(109, 109, 110, 0.65);
+  color: #ffffff;
+  font-size: 15px;
   font-weight: 600;
   text-decoration: none;
   display: inline-flex;
   align-items: center;
+  gap: 8px;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: background 0.16s ease;
+
+  svg {
+    width: 18px;
+    height: 18px;
+  }
 
   &:hover {
-    background: rgba(255, 255, 255, 0.15);
+    background: rgba(109, 109, 110, 0.45);
   }
 }
 
-.category-bar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  overflow-x: auto;
-  padding-bottom: 4px;
-}
-
-.cat-pill {
-  flex-shrink: 0;
-  padding: 8px 16px;
-  border-radius: 999px;
-  border: 1px solid var(--cs-border);
-  background: rgba(255, 255, 255, 0.04);
-  color: var(--cs-text-secondary);
-  font-size: 13px;
-  font-weight: 600;
+.billboard-poster-stage {
+  position: relative;
+  z-index: 3;
+  width: 220px;
+  aspect-ratio: 2 / 3;
+  border-radius: 6px;
+  overflow: hidden;
+  box-shadow: 0 28px 64px rgba(0, 0, 0, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   cursor: pointer;
-  transition: all 0.18s;
+  transition: transform 0.3s ease;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
 
   &:hover {
-    background: rgba(255, 255, 255, 0.09);
+    transform: scale(1.03);
+  }
+}
+
+.nf-browse {
+  position: relative;
+  z-index: 4;
+  margin-top: -28px;
+  padding: 0 4%;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.browse-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.browse-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  color: #e5e5e5;
+}
+
+.genre-tabs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+
+.genre-tab {
+  flex-shrink: 0;
+  padding: 6px 14px;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+  color: #b3b3b3;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.16s ease;
+
+  &:hover {
     color: #fff;
+    border-color: rgba(255, 255, 255, 0.3);
   }
 
   &.active {
-    background: var(--cs-indigo);
-    border-color: var(--cs-indigo);
-    color: #fff;
-    box-shadow: 0 6px 18px rgba(99, 102, 241, 0.35);
+    background: #ffffff;
+    border-color: #ffffff;
+    color: #000000;
+    font-weight: 700;
   }
 }
 
 .poster-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
-  gap: 18px;
+  grid-template-columns: repeat(auto-fill, minmax(172px, 1fr));
+  gap: 14px;
 }
 
 .poster-skeleton {
   aspect-ratio: 2 / 3;
-  border-radius: 14px;
-  background: linear-gradient(
-    110deg,
-    rgba(255, 255, 255, 0.04) 8%,
-    rgba(255, 255, 255, 0.09) 18%,
-    rgba(255, 255, 255, 0.04) 33%
-  );
+  border-radius: 4px;
+  background: linear-gradient(110deg, #1c1c1c 8%, #282828 18%, #1c1c1c 33%);
   background-size: 200% 100%;
-  animation: shimmer 1.4s linear infinite;
+  animation: shimmer 1.3s linear infinite;
 }
 
 @keyframes shimmer {
@@ -411,157 +479,135 @@ onMounted(() => {
   }
 }
 
-.poster-card {
+.poster-tile {
   cursor: pointer;
-  border-radius: 14px;
+  border-radius: 4px;
   overflow: hidden;
-  background: var(--cs-surface);
-  border: 1px solid var(--cs-border);
-  transition:
-    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.24s ease,
-    border-color 0.24s ease;
+  background: #181818;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
 
   &:hover {
-    transform: translateY(-6px) scale(1.02);
-    border-color: rgba(129, 140, 248, 0.55);
-    box-shadow: 0 18px 36px rgba(0, 0, 0, 0.55);
+    transform: scale(1.06);
+    z-index: 5;
+    box-shadow: 0 20px 44px rgba(0, 0, 0, 0.82);
 
-    .poster-hover-cta {
+    .tile-overlay {
       opacity: 1;
-      transform: translateY(0);
-    }
-    .poster-img {
-      transform: scale(1.06);
     }
   }
 }
 
-.poster-media {
+.tile-frame {
   position: relative;
   aspect-ratio: 2 / 3;
-  overflow: hidden;
-  background: #0f172a;
+  background: #1c1c1c;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
 }
 
-.poster-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-  transition: transform 0.35s ease;
-}
-
-.poster-top-tags {
+.tile-score {
   position: absolute;
   top: 8px;
-  left: 8px;
   right: 8px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  pointer-events: none;
-}
-
-.pill-new {
-  padding: 2px 7px;
-  border-radius: 6px;
+  padding: 2px 6px;
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.78);
+  color: var(--nf-green);
   font-size: 11px;
-  font-weight: 800;
-  background: var(--cs-red);
-  color: #fff;
+  font-weight: 700;
 }
 
-.pill-rate {
-  margin-left: auto;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 800;
-  background: rgba(11, 15, 25, 0.78);
-  backdrop-filter: blur(8px);
-  color: #fbbf24;
-  border: 1px solid rgba(251, 191, 36, 0.35);
-}
-
-.poster-hover-cta {
+.tile-overlay {
   position: absolute;
   inset: 0;
+  background: linear-gradient(
+    to top,
+    rgba(0, 0, 0, 0.94) 0%,
+    rgba(0, 0, 0, 0.35) 55%,
+    rgba(0, 0, 0, 0.15) 100%
+  );
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 12px;
+}
+
+.tile-play-circle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92);
+  color: #000;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(11, 15, 25, 0.45);
-  opacity: 0;
-  transform: translateY(6px);
-  transition: all 0.22s ease;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+
+  svg {
+    width: 18px;
+    height: 18px;
+    margin-left: 2px;
+  }
 }
 
-.cta-chip {
-  padding: 8px 14px;
-  border-radius: 999px;
-  background: var(--cs-red);
-  color: #fff;
-  font-size: 12px;
-  font-weight: 700;
-  box-shadow: 0 6px 18px rgba(229, 9, 20, 0.5);
+.tile-bottom {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
-.poster-gradient {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  padding: 28px 12px 10px;
-  background: linear-gradient(to top, rgba(8, 12, 22, 0.96) 0%, rgba(8, 12, 22, 0.55) 60%, transparent 100%);
-}
-
-.poster-title {
+.tile-title {
   margin: 0;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
-  color: #f8fafc;
+  color: #fff;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.empty-box {
-  padding: 64px 20px;
+.tile-sub {
+  font-size: 11px;
+  color: #b3b3b3;
+}
+
+.nf-empty {
+  padding: 72px 20px;
   text-align: center;
-  border-radius: 16px;
-  background: var(--cs-surface);
-  border: 1px solid var(--cs-border);
+  color: #8c8c8c;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
 }
 
-.empty-icon {
-  font-size: 40px;
-}
-
-.empty-title {
-  color: var(--cs-text-secondary);
-  font-size: 15px;
-}
-
-@media (max-width: 720px) {
-  .hero-content {
-    flex-direction: column;
-    align-items: flex-start;
-    padding: 20px;
-    gap: 16px;
+@media (max-width: 900px) {
+  .nf-billboard {
+    height: auto;
+    min-height: 420px;
+    padding: 124px 16px 48px;
   }
-  .hero-poster-wrap {
-    width: 120px;
+  .billboard-poster-stage {
+    display: none;
   }
-  .hero-title {
-    font-size: 24px;
+  .nf-browse {
+    margin-top: 0;
+    padding: 0 16px;
   }
   .poster-grid {
-    grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
-    gap: 12px;
+    grid-template-columns: repeat(auto-fill, minmax(126px, 1fr));
+    gap: 10px;
   }
 }
 </style>

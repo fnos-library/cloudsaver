@@ -1,56 +1,53 @@
 <template>
-  <div class="settings-page">
+  <div class="nf-page">
     <div class="page-head">
       <h1>系统与百度网盘设置</h1>
-      <p>查看容器内 BaiduPCS-Go 状态、挂载媒体库路径，或在 Cookie 过期时更新凭据</p>
+      <p>容器内 BaiduPCS-Go 状态、NAS 媒体库挂载与 Cookie 凭据管理</p>
     </div>
 
-    <!-- Live Status Grid -->
     <section class="status-grid">
-      <div class="info-card">
-        <div class="card-label">百度网盘 API 状态</div>
-        <div class="card-val" :class="status?.cookieValid ? 'ok' : 'warn'">
-          {{ status?.cookieValid ? "● 已连接" : "● 未就绪" }}
-        </div>
-        <div class="card-sub">{{ status?.cookieMessage || "检测中..." }}</div>
+      <div class="stat-card">
+        <span class="label">百度网盘 API</span>
+        <strong :class="status?.cookieValid ? 'ok' : 'warn'">
+          {{ status?.cookieValid ? "已连接" : "未就绪" }}
+        </strong>
+        <span class="sub">{{ status?.cookieMessage || "检测中..." }}</span>
       </div>
 
-      <div class="info-card">
-        <div class="card-label">容器内 BaiduPCS-Go</div>
-        <div class="card-val" :class="status?.pcsReady && status?.pcsLoggedIn ? 'ok' : 'warn'">
-          {{ status?.pcsReady && status?.pcsLoggedIn ? "● 已登录就绪" : "● 待登录" }}
-        </div>
-        <div class="card-sub">转存目录: {{ status?.baiduSaveDir || "/media" }}</div>
+      <div class="stat-card">
+        <span class="label">容器内 BaiduPCS-Go</span>
+        <strong :class="status?.pcsReady && status?.pcsLoggedIn ? 'ok' : 'warn'">
+          {{ status?.pcsReady && status?.pcsLoggedIn ? "已登录就绪" : "待登录" }}
+        </strong>
+        <span class="sub">转存目录 {{ status?.baiduSaveDir || "/media" }}</span>
       </div>
 
-      <div class="info-card">
-        <div class="card-label">NAS 媒体库挂载</div>
-        <div class="lib-list">
-          <div v-for="lib in status?.libraries || []" :key="lib.key" class="lib-item">
-            <strong>{{ lib.label }}</strong> → <code>{{ lib.dir }}</code>
+      <div class="stat-card">
+        <span class="label">NAS 媒体库挂载</span>
+        <div class="libs">
+          <div v-for="lib in status?.libraries || []" :key="lib.key">
+            {{ lib.label }} · <code>{{ lib.dir }}</code>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Update Baidu Cookie -->
-    <section class="panel-card">
+    <section class="cookie-panel">
       <h2>更新百度网盘 Cookie</h2>
-      <p class="panel-desc">
-        默认直接复用宿主机挂载的 <code>/app/config/baidu_cookie</code> 与 <code>/app/pcs-config</code>。
-        当 Cookie 过期时，可在此粘贴新的 <code>BDUSS=...; STOKEN=...</code>，保存后会自动同步登录容器内的 BaiduPCS-Go（不回显明文）。
+      <p>
+        默认复用宿主机挂载的 <code>/app/config/baidu_cookie</code> 与 <code>/app/pcs-config</code>。
+        Cookie 过期时可在此粘贴新的 <code>BDUSS=...; STOKEN=...</code>，保存后自动同步登录容器内 BaiduPCS-Go。
       </p>
       <textarea
         v-model="cookieInput"
         rows="3"
-        class="cookie-textarea"
         placeholder="BDUSS=...; STOKEN=...;"
       ></textarea>
-      <div class="panel-actions">
-        <button class="btn-netflix" :disabled="saving" @click="handleSaveCookie">
-          {{ saving ? "正在保存并登录..." : "保存 Cookie 并同步 BaiduPCS-Go" }}
+      <div class="actions">
+        <button class="btn-red" :disabled="saving" @click="handleSaveCookie">
+          {{ saving ? "正在保存并登录..." : "保存并同步登录" }}
         </button>
-        <button class="btn-glass" @click="loadStatus">↻ 重新检测状态</button>
+        <button class="btn-outline" @click="loadStatus">重新检测</button>
       </div>
     </section>
   </div>
@@ -95,24 +92,28 @@ onMounted(loadStatus);
 </script>
 
 <style scoped lang="scss">
-.settings-page {
+.nf-page {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 36px 4% 64px;
   display: flex;
   flex-direction: column;
-  gap: 22px;
-  max-width: 960px;
+  gap: 24px;
 }
 
 .page-head {
+  padding-bottom: 18px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+
   h1 {
     margin: 0;
-    font-size: 26px;
+    font-size: 28px;
     font-weight: 800;
-    color: #fff;
   }
   p {
     margin: 4px 0 0;
     font-size: 13px;
-    color: var(--cs-text-secondary);
+    color: #8c8c8c;
   }
 }
 
@@ -122,57 +123,55 @@ onMounted(loadStatus);
   gap: 14px;
 }
 
-.info-card {
-  padding: 18px;
-  border-radius: 16px;
-  background: var(--cs-surface);
-  border: 1px solid var(--cs-border);
+.stat-card {
+  padding: 20px;
+  border-radius: 4px;
+  background: #181818;
+  border: 1px solid rgba(255, 255, 255, 0.08);
   display: flex;
   flex-direction: column;
   gap: 8px;
-}
 
-.card-label {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--cs-text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-}
-
-.card-val {
-  font-size: 18px;
-  font-weight: 800;
-  &.ok {
-    color: var(--cs-emerald);
+  .label {
+    font-size: 11px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: #8c8c8c;
   }
-  &.warn {
-    color: var(--cs-amber);
+  strong {
+    font-size: 20px;
+    font-weight: 700;
+    &.ok {
+      color: var(--nf-green);
+    }
+    &.warn {
+      color: #f59e0b;
+    }
+  }
+  .sub {
+    font-size: 12px;
+    color: #a3a3a3;
   }
 }
 
-.card-sub {
-  font-size: 12px;
-  color: var(--cs-text-secondary);
-}
-
-.lib-list {
+.libs {
   display: flex;
   flex-direction: column;
   gap: 6px;
   font-size: 13px;
-  color: #cbd5e1;
+  color: #d4d4d4;
+
   code {
-    color: #93c5fd;
+    color: #ffffff;
     font-size: 12px;
   }
 }
 
-.panel-card {
-  padding: 22px;
-  border-radius: 16px;
-  background: var(--cs-surface);
-  border: 1px solid var(--cs-border);
+.cookie-panel {
+  padding: 24px;
+  border-radius: 4px;
+  background: #181818;
+  border: 1px solid rgba(255, 255, 255, 0.08);
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -180,71 +179,61 @@ onMounted(loadStatus);
   h2 {
     margin: 0;
     font-size: 18px;
-    color: #fff;
+  }
+  p {
+    margin: 0;
+    font-size: 13px;
+    color: #a3a3a3;
+    line-height: 1.6;
+    code {
+      padding: 1px 6px;
+      border-radius: 3px;
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+    }
+  }
+  textarea {
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: 4px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: #111111;
+    color: #ffffff;
+    font-family: ui-monospace, SFMono-Regular, monospace;
+    font-size: 13px;
+    outline: none;
+
+    &:focus {
+      border-color: #ffffff;
+    }
   }
 }
 
-.panel-desc {
-  margin: 0;
-  font-size: 13px;
-  color: var(--cs-text-secondary);
-  line-height: 1.6;
-  code {
-    padding: 1px 6px;
-    border-radius: 5px;
-    background: rgba(255, 255, 255, 0.08);
-    color: #c7d2fe;
-  }
-}
-
-.cookie-textarea {
-  width: 100%;
-  padding: 12px 14px;
-  border-radius: 12px;
-  border: 1px solid var(--cs-border-strong);
-  background: rgba(11, 15, 25, 0.7);
-  color: #f8fafc;
-  font-family: ui-monospace, SFMono-Regular, monospace;
-  font-size: 13px;
-  outline: none;
-  resize: vertical;
-
-  &:focus {
-    border-color: var(--cs-indigo);
-  }
-}
-
-.panel-actions {
+.actions {
   display: flex;
-  flex-wrap: wrap;
   gap: 10px;
 }
 
-.btn-netflix {
-  height: 40px;
+.btn-red {
+  height: 38px;
   padding: 0 20px;
   border: none;
-  border-radius: 10px;
-  background: var(--cs-red);
+  border-radius: 4px;
+  background: var(--nf-red);
   color: #fff;
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
-  &:disabled {
-    opacity: 0.55;
-    cursor: not-allowed;
-  }
 }
 
-.btn-glass {
-  height: 40px;
+.btn-outline {
+  height: 38px;
   padding: 0 16px;
-  border-radius: 10px;
-  border: 1px solid var(--cs-border-strong);
-  background: rgba(255, 255, 255, 0.06);
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: transparent;
   color: #fff;
   font-size: 13px;
-  font-weight: 600;
   cursor: pointer;
 }
 </style>
